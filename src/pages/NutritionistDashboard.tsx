@@ -2,11 +2,11 @@ import { useState, useMemo } from "react";
 import { motion } from "framer-motion";
 import { useAuth } from "@/contexts/AuthContext";
 import { supabase } from "@/integrations/supabase/client";
-import { useQuery } from "@tanstack/react-query";
+import { useQuery, useMutation, useQueryClient } from "@tanstack/react-query";
 import {
   Leaf, ChevronLeft, Users, FileUp, BarChart3, MessageSquare, Settings,
   Upload, Search, MoreHorizontal, Eye, TrendingUp, TrendingDown,
-  Loader2, LogOut,
+  Loader2, LogOut, Trash2, Edit, UserMinus, CheckCircle, XCircle,
 } from "lucide-react";
 import { cn } from "@/lib/utils";
 import { Button } from "@/components/ui/button";
@@ -15,6 +15,13 @@ import { Card, CardContent, CardDescription, CardHeader, CardTitle } from "@/com
 import { Badge } from "@/components/ui/badge";
 import { useToast } from "@/hooks/use-toast";
 import ClientDetailView from "@/components/ClientDetailView";
+import {
+  DropdownMenu, DropdownMenuContent, DropdownMenuItem, DropdownMenuTrigger, DropdownMenuSeparator,
+} from "@/components/ui/dropdown-menu";
+import {
+  AlertDialog, AlertDialogAction, AlertDialogCancel, AlertDialogContent,
+  AlertDialogDescription, AlertDialogFooter, AlertDialogHeader, AlertDialogTitle,
+} from "@/components/ui/alert-dialog";
 
 const sideNav = [
   { icon: Users, label: "Patients", id: "patients" },
@@ -33,6 +40,50 @@ const NutritionistDashboard = () => {
   const [searchQuery, setSearchQuery] = useState("");
   const [selectedClient, setSelectedClient] = useState<{ id: string; name: string } | null>(null);
   const [uploadClientId, setUploadClientId] = useState<string>("");
+  const [confirmDelete, setConfirmDelete] = useState<{ type: "patient" | "report"; id: string; name: string } | null>(null);
+  const queryClient = useQueryClient();
+
+  // Delete report mutation
+  const deleteReportMutation = useMutation({
+    mutationFn: async (reportId: string) => {
+      const { error } = await supabase.from("patient_reports").delete().eq("id", reportId);
+      if (error) throw error;
+    },
+    onSuccess: () => {
+      queryClient.invalidateQueries({ queryKey: ["patient-reports"] });
+      queryClient.invalidateQueries({ queryKey: ["all-assignments"] });
+      toast({ title: "Report deleted", description: "The report has been removed." });
+    },
+    onError: (err: any) => toast({ title: "Error", description: err.message, variant: "destructive" }),
+  });
+
+  // Toggle report status mutation
+  const toggleReportStatusMutation = useMutation({
+    mutationFn: async ({ reportId, newStatus }: { reportId: string; newStatus: string }) => {
+      const { error } = await supabase.from("patient_reports").update({ status: newStatus }).eq("id", reportId);
+      if (error) throw error;
+    },
+    onSuccess: () => {
+      queryClient.invalidateQueries({ queryKey: ["patient-reports"] });
+      toast({ title: "Status updated" });
+    },
+    onError: (err: any) => toast({ title: "Error", description: err.message, variant: "destructive" }),
+  });
+
+  // Remove patient assignment mutation
+  const removePatientMutation = useMutation({
+    mutationFn: async (clientId: string) => {
+      // Remove assignment
+      const { error } = await supabase.from("nutritionist_clients").delete()
+        .eq("client_id", clientId).eq("nutritionist_id", user!.id);
+      if (error) throw error;
+    },
+    onSuccess: () => {
+      queryClient.invalidateQueries({ queryKey: ["all-assignments"] });
+      toast({ title: "Patient removed", description: "Patient assignment removed." });
+    },
+    onError: (err: any) => toast({ title: "Error", description: err.message, variant: "destructive" }),
+  });
 
   // Fetch patients from assignments AND reports (so doctors see patients even without admin assignment)
   const { data: allAssignments, isLoading: clientsLoading } = useQuery({
@@ -409,15 +460,35 @@ const NutritionistDashboard = () => {
                               <Badge variant={client.status === "active" ? "default" : "secondary"} className="text-xs">
                                 {client.status}
                               </Badge>
-                              {isMyPatient ? (
-                                <Button variant="ghost" size="icon" className="h-8 w-8" onClick={() => setSelectedClient({ id: client.client_id, name: client.profiles?.full_name || "Unknown" })}>
-                                  <Eye className="w-4 h-4" />
-                                </Button>
-                              ) : (
-                                <Button variant="ghost" size="icon" className="h-8 w-8 opacity-30 cursor-not-allowed" disabled title="Only the assigned doctor can view details">
-                                  <Eye className="w-4 h-4" />
-                                </Button>
-                              )}
+                              <DropdownMenu>
+                                <DropdownMenuTrigger asChild>
+                                  <Button variant="ghost" size="icon" className="h-8 w-8">
+                                    <MoreHorizontal className="w-4 h-4" />
+                                  </Button>
+                                </DropdownMenuTrigger>
+                                <DropdownMenuContent align="end">
+                                  {isMyPatient ? (
+                                    <DropdownMenuItem onClick={() => setSelectedClient({ id: client.client_id, name: client.profiles?.full_name || "Unknown" })}>
+                                      <Eye className="w-4 h-4 mr-2" /> View Details
+                                    </DropdownMenuItem>
+                                  ) : (
+                                    <DropdownMenuItem disabled>
+                                      <Eye className="w-4 h-4 mr-2" /> View Details (not assigned)
+                                    </DropdownMenuItem>
+                                  )}
+                                  {isMyPatient && (
+                                    <>
+                                      <DropdownMenuSeparator />
+                                      <DropdownMenuItem
+                                        className="text-destructive focus:text-destructive"
+                                        onClick={() => setConfirmDelete({ type: "patient", id: client.client_id, name: client.profiles?.full_name || "Unknown" })}
+                                      >
+                                        <UserMinus className="w-4 h-4 mr-2" /> Remove Patient
+                                      </DropdownMenuItem>
+                                    </>
+                                  )}
+                                </DropdownMenuContent>
+                              </DropdownMenu>
                             </div>
                           </div>
                         );
@@ -514,9 +585,34 @@ const NutritionistDashboard = () => {
                                 >
                                   {report.status}
                                 </Badge>
-                                <Button variant="ghost" size="icon" className="h-8 w-8">
-                                  <MoreHorizontal className="w-4 h-4" />
-                                </Button>
+                                <DropdownMenu>
+                                  <DropdownMenuTrigger asChild>
+                                    <Button variant="ghost" size="icon" className="h-8 w-8">
+                                      <MoreHorizontal className="w-4 h-4" />
+                                    </Button>
+                                  </DropdownMenuTrigger>
+                                  <DropdownMenuContent align="end">
+                                    <DropdownMenuItem
+                                      onClick={() => toggleReportStatusMutation.mutate({
+                                        reportId: report.id,
+                                        newStatus: report.status === "active" ? "inactive" : "active",
+                                      })}
+                                    >
+                                      {report.status === "active" ? (
+                                        <><XCircle className="w-4 h-4 mr-2" /> Set Inactive</>
+                                      ) : (
+                                        <><CheckCircle className="w-4 h-4 mr-2" /> Set Active</>
+                                      )}
+                                    </DropdownMenuItem>
+                                    <DropdownMenuSeparator />
+                                    <DropdownMenuItem
+                                      className="text-destructive focus:text-destructive"
+                                      onClick={() => setConfirmDelete({ type: "report", id: report.id, name: report.file_name })}
+                                    >
+                                      <Trash2 className="w-4 h-4 mr-2" /> Delete Report
+                                    </DropdownMenuItem>
+                                  </DropdownMenuContent>
+                                </DropdownMenu>
                               </div>
                             </div>
                             {parsed && (
@@ -631,6 +727,38 @@ const NutritionistDashboard = () => {
           )}
         </div>
       </main>
+
+      {/* Confirm Delete Dialog */}
+      <AlertDialog open={!!confirmDelete} onOpenChange={() => setConfirmDelete(null)}>
+        <AlertDialogContent>
+          <AlertDialogHeader>
+            <AlertDialogTitle>
+              {confirmDelete?.type === "patient" ? "Remove Patient" : "Delete Report"}
+            </AlertDialogTitle>
+            <AlertDialogDescription>
+              {confirmDelete?.type === "patient"
+                ? `Are you sure you want to remove "${confirmDelete?.name}" from your patient list? This only removes the assignment.`
+                : `Are you sure you want to delete "${confirmDelete?.name}"? This action cannot be undone.`}
+            </AlertDialogDescription>
+          </AlertDialogHeader>
+          <AlertDialogFooter>
+            <AlertDialogCancel>Cancel</AlertDialogCancel>
+            <AlertDialogAction
+              className="bg-destructive text-destructive-foreground hover:bg-destructive/90"
+              onClick={() => {
+                if (confirmDelete?.type === "patient") {
+                  removePatientMutation.mutate(confirmDelete.id);
+                } else if (confirmDelete?.type === "report") {
+                  deleteReportMutation.mutate(confirmDelete.id);
+                }
+                setConfirmDelete(null);
+              }}
+            >
+              {confirmDelete?.type === "patient" ? "Remove" : "Delete"}
+            </AlertDialogAction>
+          </AlertDialogFooter>
+        </AlertDialogContent>
+      </AlertDialog>
     </div>
   );
 };

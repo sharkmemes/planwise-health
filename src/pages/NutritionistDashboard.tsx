@@ -34,18 +34,47 @@ const NutritionistDashboard = () => {
   const [selectedClient, setSelectedClient] = useState<{ id: string; name: string } | null>(null);
   const [uploadClientId, setUploadClientId] = useState<string>("");
 
-  // Fetch ALL patient assignments (all doctors' patients visible)
+  // Fetch patients from assignments AND reports (so doctors see patients even without admin assignment)
   const { data: allAssignments, isLoading: clientsLoading } = useQuery({
-    queryKey: ["all-assignments"],
+    queryKey: ["all-assignments", user?.id],
     queryFn: async () => {
-      const { data: rels, error } = await supabase
+      // 1. Get assignments
+      const { data: rels } = await supabase
         .from("nutritionist_clients")
         .select("*");
-      if (error) throw error;
-      if (!rels?.length) return [];
 
-      const clientIds = [...new Set(rels.map((r: any) => r.client_id))];
-      const doctorIds = [...new Set(rels.map((r: any) => r.nutritionist_id))];
+      // 2. Get reports by this nutritionist to find patients from reports
+      const { data: myReports } = await supabase
+        .from("patient_reports")
+        .select("client_id, nutritionist_id")
+        .eq("nutritionist_id", user!.id);
+
+      // Build a combined patient list: assignments + report-based patients
+      const assignmentMap = new Map<string, any>();
+
+      // Add from assignments
+      (rels || []).forEach((r: any) => {
+        assignmentMap.set(r.client_id, r);
+      });
+
+      // Add from reports (as virtual assignments if not already present)
+      (myReports || []).forEach((r: any) => {
+        if (!assignmentMap.has(r.client_id)) {
+          assignmentMap.set(r.client_id, {
+            id: `report-${r.client_id}`,
+            client_id: r.client_id,
+            nutritionist_id: r.nutritionist_id,
+            status: "active",
+            created_at: new Date().toISOString(),
+          });
+        }
+      });
+
+      const combined = Array.from(assignmentMap.values());
+      if (!combined.length) return [];
+
+      const clientIds = [...new Set(combined.map((r: any) => r.client_id))];
+      const doctorIds = [...new Set(combined.map((r: any) => r.nutritionist_id))];
       const allUserIds = [...new Set([...clientIds, ...doctorIds])];
 
       const { data: profiles } = await supabase
@@ -53,7 +82,7 @@ const NutritionistDashboard = () => {
         .select("user_id, full_name, avatar_url, phone")
         .in("user_id", allUserIds);
 
-      return rels.map((r: any) => ({
+      return combined.map((r: any) => ({
         ...r,
         profiles: profiles?.find((p: any) => p.user_id === r.client_id) || null,
         doctor_profile: profiles?.find((p: any) => p.user_id === r.nutritionist_id) || null,

@@ -60,6 +60,38 @@ const NutritionistDashboard = () => {
     enabled: !!user,
   });
 
+  // Fetch all client daily logs for analytics
+  const clientIds = clients?.map((c: any) => c.client_id) || [];
+  const { data: clientLogs } = useQuery({
+    queryKey: ["client-logs", user?.id, clientIds.join(",")],
+    queryFn: async () => {
+      if (!clientIds.length) return [];
+      const { data, error } = await supabase
+        .from("daily_logs")
+        .select("*")
+        .in("user_id", clientIds)
+        .gte("log_date", new Date(Date.now() - 7 * 86400000).toISOString().split("T")[0])
+        .order("log_date", { ascending: false });
+      if (error) throw error;
+      return data || [];
+    },
+    enabled: !!user && clientIds.length > 0,
+  });
+
+  const analytics = useMemo(() => {
+    const logs = clientLogs || [];
+    const totalLogs = logs.length;
+    if (totalLogs === 0) return { adherence: 0, calorieAdherence: 0, exerciseRate: 0, waterRate: 0 };
+    const withCalories = logs.filter((l: any) => l.calories_consumed && l.calories_consumed > 0).length;
+    const calorieAdherence = Math.round((withCalories / totalLogs) * 100);
+    const withExercise = logs.filter((l: any) => l.exercise_minutes && l.exercise_minutes > 0).length;
+    const exerciseRate = Math.round((withExercise / totalLogs) * 100);
+    const withWater = logs.filter((l: any) => l.water_glasses && l.water_glasses > 0).length;
+    const waterRate = Math.round((withWater / totalLogs) * 100);
+    const adherence = Math.round((calorieAdherence + exerciseRate + waterRate) / 3);
+    return { adherence, calorieAdherence, exerciseRate, waterRate };
+  }, [clientLogs]);
+
   const handleFileUpload = async (e: React.ChangeEvent<HTMLInputElement>, clientId?: string) => {
     const file = e.target.files?.[0];
     if (!file || !user) return;

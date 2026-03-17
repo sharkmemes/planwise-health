@@ -19,8 +19,8 @@ const Dashboard = () => {
     <div className="flex min-h-screen bg-background">
       <AppSidebar activeTab={activeTab} onTabChange={setActiveTab} />
 
-      <main className="flex-1 min-w-0">
-        <div className="max-w-7xl mx-auto px-4 lg:px-6 py-6">
+      <main className="flex-1 min-w-0 pb-20 md:pb-0">
+        <div className="max-w-7xl mx-auto px-3 sm:px-4 lg:px-6 py-4 sm:py-6">
           <DashboardHeader />
 
           {isLoading ? (
@@ -33,11 +33,11 @@ const Dashboard = () => {
                 <>
                   <StatusBar parsedData={parsed} />
 
-                  <div className="mt-6">
+                  <div className="mt-4 sm:mt-6">
                     <HealthTips recommendations={parsed?.recommendations} />
                   </div>
 
-                  <div className="mt-6 grid grid-cols-1 lg:grid-cols-12 gap-6">
+                  <div className="mt-4 sm:mt-6 grid grid-cols-1 lg:grid-cols-12 gap-4 sm:gap-6">
                     <div className="lg:col-span-8">
                       <MealTimeline todayPlan={todayPlan} />
                     </div>
@@ -56,13 +56,13 @@ const Dashboard = () => {
               {activeTab === "meals" && <MealTimeline todayPlan={todayPlan} />}
 
               {activeTab === "chat" && (
-                <div className="max-w-2xl mx-auto h-[calc(100vh-160px)]">
+                <div className="max-w-2xl mx-auto h-[calc(100vh-160px)] sm:h-[calc(100vh-120px)]">
                   <AIChatPanel parsedData={parsed} />
                 </div>
               )}
 
               {(activeTab === "reports" || activeTab === "settings") && (
-                <div className="bg-card rounded-xl surface-glow p-16 text-center">
+                <div className="bg-card rounded-xl surface-glow p-8 sm:p-16 text-center">
                   <p className="text-sm text-muted-foreground">
                     {activeTab === "reports" ? "Reports" : "Settings"} coming soon
                   </p>

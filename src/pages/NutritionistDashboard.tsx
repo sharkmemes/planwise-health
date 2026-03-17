@@ -1,4 +1,4 @@
-import { useState } from "react";
+import { useState, useMemo } from "react";
 import { motion } from "framer-motion";
 import { useAuth } from "@/contexts/AuthContext";
 import { supabase } from "@/integrations/supabase/client";
@@ -59,6 +59,38 @@ const NutritionistDashboard = () => {
     },
     enabled: !!user,
   });
+
+  // Fetch all client daily logs for analytics
+  const clientIds = clients?.map((c: any) => c.client_id) || [];
+  const { data: clientLogs } = useQuery({
+    queryKey: ["client-logs", user?.id, clientIds.join(",")],
+    queryFn: async () => {
+      if (!clientIds.length) return [];
+      const { data, error } = await supabase
+        .from("daily_logs")
+        .select("*")
+        .in("user_id", clientIds)
+        .gte("log_date", new Date(Date.now() - 7 * 86400000).toISOString().split("T")[0])
+        .order("log_date", { ascending: false });
+      if (error) throw error;
+      return data || [];
+    },
+    enabled: !!user && clientIds.length > 0,
+  });
+
+  const analytics = useMemo(() => {
+    const logs = clientLogs || [];
+    const totalLogs = logs.length;
+    if (totalLogs === 0) return { adherence: 0, calorieAdherence: 0, exerciseRate: 0, waterRate: 0 };
+    const withCalories = logs.filter((l: any) => l.calories_consumed && l.calories_consumed > 0).length;
+    const calorieAdherence = Math.round((withCalories / totalLogs) * 100);
+    const withExercise = logs.filter((l: any) => l.exercise_minutes && l.exercise_minutes > 0).length;
+    const exerciseRate = Math.round((withExercise / totalLogs) * 100);
+    const withWater = logs.filter((l: any) => l.water_glasses && l.water_glasses > 0).length;
+    const waterRate = Math.round((withWater / totalLogs) * 100);
+    const adherence = Math.round((calorieAdherence + exerciseRate + waterRate) / 3);
+    return { adherence, calorieAdherence, exerciseRate, waterRate };
+  }, [clientLogs]);
 
   const handleFileUpload = async (e: React.ChangeEvent<HTMLInputElement>, clientId?: string) => {
     const file = e.target.files?.[0];
@@ -232,7 +264,7 @@ const NutritionistDashboard = () => {
                     <div className="flex items-center justify-between">
                       <div>
                         <p className="text-sm text-muted-foreground">Avg. Adherence</p>
-                        <p className="text-2xl font-semibold font-mono-data">78%</p>
+                        <p className="text-2xl font-semibold font-mono-data">{analytics.adherence}%</p>
                       </div>
                       <TrendingUp className="w-8 h-8 text-primary/30" />
                     </div>
@@ -433,10 +465,10 @@ const NutritionistDashboard = () => {
                   </CardHeader>
                   <CardContent className="space-y-4">
                     {[
-                      { label: "Meal Adherence", value: "78%", trend: "up" },
-                      { label: "Calorie Target", value: "85%", trend: "up" },
-                      { label: "Exercise Completion", value: "62%", trend: "down" },
-                      { label: "Water Intake", value: "71%", trend: "up" },
+                      { label: "Overall Adherence", value: `${analytics.adherence}%`, trend: analytics.adherence >= 50 ? "up" : "down" },
+                      { label: "Calorie Tracking", value: `${analytics.calorieAdherence}%`, trend: analytics.calorieAdherence >= 50 ? "up" : "down" },
+                      { label: "Exercise Completion", value: `${analytics.exerciseRate}%`, trend: analytics.exerciseRate >= 50 ? "up" : "down" },
+                      { label: "Water Intake", value: `${analytics.waterRate}%`, trend: analytics.waterRate >= 50 ? "up" : "down" },
                     ].map((metric) => (
                       <div key={metric.label} className="flex items-center justify-between">
                         <span className="text-sm text-muted-foreground">{metric.label}</span>

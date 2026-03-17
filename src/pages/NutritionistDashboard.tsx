@@ -326,7 +326,7 @@ const NutritionistDashboard = () => {
                             <Badge variant={client.status === "active" ? "default" : "secondary"} className="text-xs">
                               {client.status}
                             </Badge>
-                            <Button variant="ghost" size="icon" className="h-8 w-8">
+                            <Button variant="ghost" size="icon" className="h-8 w-8" onClick={() => setSelectedClient({ id: client.client_id, name: client.profiles?.full_name || "Unknown" })}>
                               <Eye className="w-4 h-4" />
                             </Button>
                           </div>

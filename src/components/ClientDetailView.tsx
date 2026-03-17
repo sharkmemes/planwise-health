@@ -1,9 +1,12 @@
+import { useState } from "react";
 import { motion } from "framer-motion";
-import { useQuery } from "@tanstack/react-query";
+import { useQuery, useQueryClient } from "@tanstack/react-query";
 import { supabase } from "@/integrations/supabase/client";
+import { useAuth } from "@/contexts/AuthContext";
+import { useToast } from "@/hooks/use-toast";
 import {
   ArrowLeft, Flame, Droplets, Dumbbell, TrendingDown, TrendingUp,
-  Scale, Loader2, Utensils, Calendar, SmilePlus,
+  Scale, Loader2, Utensils, Calendar, SmilePlus, Upload, FileUp,
 } from "lucide-react";
 import { Button } from "@/components/ui/button";
 import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
@@ -24,6 +27,10 @@ const moodEmoji: Record<string, string> = {
 };
 
 const ClientDetailView = ({ clientId, clientName, onBack }: ClientDetailViewProps) => {
+  const { user } = useAuth();
+  const { toast } = useToast();
+  const queryClient = useQueryClient();
+  const [uploading, setUploading] = useState(false);
   // Fetch client's active report
   const { data: report, isLoading: reportLoading } = useQuery({
     queryKey: ["client-report-detail", clientId],
@@ -95,25 +102,106 @@ const ClientDetailView = ({ clientId, clientName, onBack }: ClientDetailViewProp
     .toUpperCase()
     .slice(0, 2) || "??";
 
+  const handleFileUpload = async (e: React.ChangeEvent<HTMLInputElement>) => {
+    const file = e.target.files?.[0];
+    if (!file || !user) return;
+    if (file.type !== "application/pdf") {
+      toast({ title: "Invalid file", description: "Please upload a PDF file.", variant: "destructive" });
+      return;
+    }
+
+    setUploading(true);
+    const filePath = `${user.id}/${Date.now()}_${file.name}`;
+    const { error: uploadError } = await supabase.storage.from("reports").upload(filePath, file);
+
+    if (uploadError) {
+      toast({ title: "Upload failed", description: uploadError.message, variant: "destructive" });
+      setUploading(false);
+      return;
+    }
+
+    const { data: urlData } = supabase.storage.from("reports").getPublicUrl(filePath);
+    const { error: insertError } = await supabase.from("patient_reports").insert({
+      nutritionist_id: user.id,
+      client_id: clientId,
+      file_url: urlData.publicUrl,
+      file_name: file.name,
+      status: "pending",
+    });
+
+    if (insertError) {
+      toast({ title: "Error saving report", description: insertError.message, variant: "destructive" });
+      setUploading(false);
+      return;
+    }
+
+    toast({ title: "Report uploaded", description: `Parsing ${file.name} with AI...` });
+
+    // Trigger AI parsing
+    const { data: insertedReport } = await supabase
+      .from("patient_reports")
+      .select("id")
+      .eq("nutritionist_id", user.id)
+      .eq("client_id", clientId)
+      .eq("file_name", file.name)
+      .order("created_at", { ascending: false })
+      .limit(1)
+      .single();
+
+    if (insertedReport) {
+      const { error: parseError } = await supabase.functions.invoke("parse-report", {
+        body: { report_id: insertedReport.id },
+      });
+
+      if (parseError) {
+        toast({ title: "Parsing failed", description: "Could not extract data from the PDF.", variant: "destructive" });
+      } else {
+        toast({ title: "Report parsed!", description: "Meal plans and nutrition data extracted successfully." });
+      }
+    }
+
+    queryClient.invalidateQueries({ queryKey: ["client-report-detail", clientId] });
+    queryClient.invalidateQueries({ queryKey: ["patient-reports"] });
+    queryClient.invalidateQueries({ queryKey: ["all-assignments"] });
+    setUploading(false);
+  };
+
   return (
     <div className="space-y-6">
       {/* Header */}
-      <div className="flex items-center gap-4">
-        <Button variant="ghost" size="icon" onClick={onBack} className="h-9 w-9">
-          <ArrowLeft className="w-4 h-4" />
-        </Button>
-        <div className="flex items-center gap-3">
-          <div className="w-11 h-11 rounded-full bg-primary/10 flex items-center justify-center text-sm font-semibold text-primary">
-            {initials}
-          </div>
-          <div>
-            <h2 className="text-xl font-semibold text-foreground">{clientName}</h2>
-            <p className="text-sm text-muted-foreground">
-              {parsed?.calorie_target ? `${parsed.calorie_target} kcal target` : "No active plan"}
-              {report?.created_at && ` • Plan since ${new Date(report.created_at).toLocaleDateString()}`}
-            </p>
+      <div className="flex items-center justify-between">
+        <div className="flex items-center gap-4">
+          <Button variant="ghost" size="icon" onClick={onBack} className="h-9 w-9">
+            <ArrowLeft className="w-4 h-4" />
+          </Button>
+          <div className="flex items-center gap-3">
+            <div className="w-11 h-11 rounded-full bg-primary/10 flex items-center justify-center text-sm font-semibold text-primary">
+              {initials}
+            </div>
+            <div>
+              <h2 className="text-xl font-semibold text-foreground">{clientName}</h2>
+              <p className="text-sm text-muted-foreground">
+                {parsed?.calorie_target ? `${parsed.calorie_target} kcal target` : "No active plan"}
+                {report?.created_at && ` • Plan since ${new Date(report.created_at).toLocaleDateString()}`}
+              </p>
+            </div>
           </div>
         </div>
+        <label className="cursor-pointer">
+          <Button variant="outline" size="sm" asChild disabled={uploading}>
+            <span className="flex items-center gap-2">
+              {uploading ? <Loader2 className="w-4 h-4 animate-spin" /> : <Upload className="w-4 h-4" />}
+              {uploading ? "Uploading..." : "Upload Report"}
+            </span>
+          </Button>
+          <input
+            type="file"
+            accept=".pdf"
+            className="hidden"
+            onChange={handleFileUpload}
+            disabled={uploading}
+          />
+        </label>
       </div>
 
       {isLoading ? (

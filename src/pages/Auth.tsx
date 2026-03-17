@@ -174,7 +174,10 @@ const Auth = () => {
                     </div>
                     <div className="space-y-2">
                       <Label htmlFor="signup-password">Password</Label>
-                      <PasswordInput id="signup-password" value={password} onChange={(e) => setPassword(e.target.value)} />
+                      <div className="relative">
+                        <Input id="signup-password" {...passwordInputProps} value={password} onChange={(e) => setPassword(e.target.value)} />
+                        {PasswordToggle}
+                      </div>
                     </div>
                     <Button type="submit" className="w-full" disabled={loading}>
                       {loading ? <Loader2 className="w-4 h-4 animate-spin" /> : "Create Account"}

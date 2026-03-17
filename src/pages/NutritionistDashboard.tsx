@@ -728,12 +728,18 @@ const NutritionistDashboard = () => {
           )}
 
           {/* Placeholder tabs */}
-          {(activeTab === "messages" || activeTab === "settings") && (
+          {activeTab === "messages" && (
+            <DoctorChatList clients={uniquePatients} />
+          )}
+
+          {activeTab === "appointments" && (
+            <AppointmentBooking />
+          )}
+
+          {activeTab === "settings" && (
             <Card className="surface-glow">
               <CardContent className="flex flex-col items-center justify-center py-16">
-                <p className="text-muted-foreground text-sm">
-                  {activeTab === "messages" ? "Messaging" : "Settings"} coming soon
-                </p>
+                <p className="text-muted-foreground text-sm">Settings coming soon</p>
               </CardContent>
             </Card>
           )}

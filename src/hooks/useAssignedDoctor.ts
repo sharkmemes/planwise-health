@@ -22,9 +22,9 @@ export function useAssignedDoctor() {
         .from("profiles")
         .select("user_id, full_name")
         .eq("user_id", rel.nutritionist_id)
-        .single();
+        .maybeSingle();
 
-      return profile ? { id: profile.user_id, name: profile.full_name } : null;
+      return { id: rel.nutritionist_id, name: profile?.full_name || "Your Nutritionist" };
     },
     enabled: !!user,
   });

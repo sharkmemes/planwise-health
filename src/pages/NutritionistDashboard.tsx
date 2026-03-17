@@ -14,6 +14,7 @@ import { Input } from "@/components/ui/input";
 import { Card, CardContent, CardDescription, CardHeader, CardTitle } from "@/components/ui/card";
 import { Badge } from "@/components/ui/badge";
 import { useToast } from "@/hooks/use-toast";
+import ClientDetailView from "@/components/ClientDetailView";
 
 const sideNav = [
   { icon: Users, label: "Patients", id: "patients" },

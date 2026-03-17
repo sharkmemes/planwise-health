@@ -172,8 +172,8 @@ const AdminDashboard = () => {
 
   // Remove role mutation
   const removeRoleMutation = useMutation({
-    mutationFn: async ({ userId, role }: { userId: string; role: string }) => {
-      const { error } = await supabase.from("user_roles").delete().eq("user_id", userId).eq("role", role);
+    mutationFn: async ({ userId, role }: { userId: string; role: "admin" | "client" | "nutritionist" }) => {
+      const { error } = await supabase.from("user_roles").delete().eq("user_id", userId).eq("role", role as any);
       if (error) throw error;
     },
     onSuccess: () => {

@@ -264,7 +264,7 @@ const NutritionistDashboard = () => {
                 Welcome, Dr. {profile?.full_name?.split(" ").pop() || "Nutritionist"}
               </h1>
               <p className="text-sm text-muted-foreground mt-0.5">
-                {clients?.length || 0} active patients • {reports?.filter((r: any) => r.status === "pending").length || 0} pending reports
+                {myClients.length} assigned to you • {uniquePatients.length} total patients • {reports?.filter((r: any) => r.status === "pending").length || 0} pending reports
               </p>
             </div>
             <div className="flex items-center gap-3">

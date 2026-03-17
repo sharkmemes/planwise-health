@@ -7,6 +7,7 @@ import {
   Leaf, ChevronLeft, Users, FileUp, BarChart3, MessageSquare, Settings,
   Upload, Search, MoreHorizontal, Eye, TrendingUp, TrendingDown,
   Loader2, LogOut, Trash2, Edit, UserMinus, CheckCircle, XCircle,
+  CalendarDays,
 } from "lucide-react";
 import { cn } from "@/lib/utils";
 import { Button } from "@/components/ui/button";
@@ -15,6 +16,9 @@ import { Card, CardContent, CardDescription, CardHeader, CardTitle } from "@/com
 import { Badge } from "@/components/ui/badge";
 import { useToast } from "@/hooks/use-toast";
 import ClientDetailView from "@/components/ClientDetailView";
+import NotificationBell from "@/components/NotificationBell";
+import AppointmentBooking from "@/components/AppointmentBooking";
+import DoctorChatList from "@/components/DoctorChatList";
 import {
   DropdownMenu, DropdownMenuContent, DropdownMenuItem, DropdownMenuTrigger, DropdownMenuSeparator,
 } from "@/components/ui/dropdown-menu";
@@ -26,8 +30,9 @@ import {
 const sideNav = [
   { icon: Users, label: "Patients", id: "patients" },
   { icon: FileUp, label: "Reports", id: "reports" },
-  { icon: BarChart3, label: "Analytics", id: "analytics" },
   { icon: MessageSquare, label: "Messages", id: "messages" },
+  { icon: CalendarDays, label: "Appointments", id: "appointments" },
+  { icon: BarChart3, label: "Analytics", id: "analytics" },
   { icon: Settings, label: "Settings", id: "settings" },
 ];
 
@@ -347,6 +352,7 @@ const NutritionistDashboard = () => {
               </p>
             </div>
             <div className="flex items-center gap-3">
+              <NotificationBell />
               <div className="w-10 h-10 rounded-full bg-primary/10 flex items-center justify-center text-sm font-medium text-primary">
                 {initials}
               </div>
@@ -709,12 +715,18 @@ const NutritionistDashboard = () => {
           )}
 
           {/* Placeholder tabs */}
-          {(activeTab === "messages" || activeTab === "settings") && (
+          {activeTab === "messages" && (
+            <DoctorChatList clients={uniquePatients} />
+          )}
+
+          {activeTab === "appointments" && (
+            <AppointmentBooking />
+          )}
+
+          {activeTab === "settings" && (
             <Card className="surface-glow">
               <CardContent className="flex flex-col items-center justify-center py-16">
-                <p className="text-muted-foreground text-sm">
-                  {activeTab === "messages" ? "Messaging" : "Settings"} coming soon
-                </p>
+                <p className="text-muted-foreground text-sm">Settings coming soon</p>
               </CardContent>
             </Card>
           )}

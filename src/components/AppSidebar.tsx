@@ -11,6 +11,7 @@ import {
   Leaf,
   Menu,
   X,
+  CalendarDays,
 } from "lucide-react";
 import { cn } from "@/lib/utils";
 import { useIsMobile } from "@/hooks/use-mobile";
@@ -18,7 +19,8 @@ import { useIsMobile } from "@/hooks/use-mobile";
 const navItems = [
   { icon: LayoutDashboard, label: "Dashboard", id: "dashboard" },
   { icon: Utensils, label: "Meals", id: "meals" },
-  { icon: MessageSquare, label: "AI Chat", id: "chat" },
+  { icon: MessageSquare, label: "Chat", id: "chat" },
+  { icon: CalendarDays, label: "Appointments", id: "appointments" },
   { icon: TrendingUp, label: "Progress", id: "progress" },
   { icon: FileText, label: "Reports", id: "reports" },
   { icon: Settings, label: "Settings", id: "settings" },

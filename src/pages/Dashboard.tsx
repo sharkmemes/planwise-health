@@ -3,17 +3,21 @@ import AppSidebar from "@/components/AppSidebar";
 import DashboardHeader from "@/components/DashboardHeader";
 import StatusBar from "@/components/StatusBar";
 import MealTimeline from "@/components/MealTimeline";
-import AIChatPanel from "@/components/AIChatPanel";
+import UnifiedChatPanel from "@/components/UnifiedChatPanel";
 import HealthTips from "@/components/HealthTips";
 import WeeklyOverview from "@/components/WeeklyOverview";
 import SmartReminders from "@/components/SmartReminders";
+import AppointmentBooking from "@/components/AppointmentBooking";
+import NotificationBell from "@/components/NotificationBell";
 import ProgressPage from "@/pages/ProgressPage";
 import { useClientReport } from "@/hooks/useClientReport";
+import { useAssignedDoctor } from "@/hooks/useAssignedDoctor";
 import { Loader2 } from "lucide-react";
 
 const Dashboard = () => {
   const [activeTab, setActiveTab] = useState("dashboard");
   const { report, parsed, todayPlan, isLoading } = useClientReport();
+  const { doctor } = useAssignedDoctor();
 
   return (
     <div className="flex min-h-screen bg-background">
@@ -21,7 +25,13 @@ const Dashboard = () => {
 
       <main className="flex-1 min-w-0 pb-20 md:pb-0">
         <div className="max-w-7xl mx-auto px-3 sm:px-4 lg:px-6 py-4 sm:py-6">
-          <DashboardHeader parsedData={parsed} reportCreatedAt={report?.created_at} />
+          {/* Header with notification bell */}
+          <div className="flex items-center gap-3">
+            <div className="flex-1">
+              <DashboardHeader parsedData={parsed} reportCreatedAt={report?.created_at} />
+            </div>
+            <NotificationBell />
+          </div>
 
           {isLoading ? (
             <div className="flex justify-center py-16">
@@ -45,7 +55,11 @@ const Dashboard = () => {
                     <div className="lg:col-span-4 space-y-4">
                       <SmartReminders parsedData={parsed} />
                       <WeeklyOverview parsedData={parsed} />
-                      <AIChatPanel parsedData={parsed} />
+                      <UnifiedChatPanel
+                        parsedData={parsed}
+                        doctorId={doctor?.id}
+                        doctorName={doctor?.name || undefined}
+                      />
                     </div>
                   </div>
                 </>
@@ -57,7 +71,20 @@ const Dashboard = () => {
 
               {activeTab === "chat" && (
                 <div className="max-w-2xl mx-auto h-[calc(100vh-160px)] sm:h-[calc(100vh-120px)]">
-                  <AIChatPanel parsedData={parsed} />
+                  <UnifiedChatPanel
+                    parsedData={parsed}
+                    doctorId={doctor?.id}
+                    doctorName={doctor?.name || undefined}
+                  />
+                </div>
+              )}
+
+              {activeTab === "appointments" && (
+                <div className="max-w-2xl mx-auto">
+                  <AppointmentBooking
+                    nutritionistId={doctor?.id || undefined}
+                    nutritionistName={doctor?.name || undefined}
+                  />
                 </div>
               )}
 

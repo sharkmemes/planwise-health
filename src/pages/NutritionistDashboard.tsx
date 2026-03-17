@@ -403,10 +403,25 @@ const NutritionistDashboard = () => {
           {/* Reports Tab */}
           {activeTab === "reports" && (
             <div className="space-y-6">
-              {/* Upload Area */}
+              {/* Patient selector + Upload */}
               <Card className="surface-glow border-dashed">
-                <CardContent className="p-8">
-                  <label className="flex flex-col items-center justify-center cursor-pointer">
+                <CardContent className="p-8 space-y-4">
+                  <div className="max-w-xs mx-auto">
+                    <label className="text-sm font-medium text-foreground mb-1.5 block">Select Patient</label>
+                    <select
+                      className="w-full h-9 rounded-md border border-border bg-background px-3 text-sm"
+                      value={uploadClientId}
+                      onChange={(e) => setUploadClientId(e.target.value)}
+                    >
+                      <option value="">Choose a patient...</option>
+                      {myClients.map((c: any) => (
+                        <option key={c.client_id} value={c.client_id}>
+                          {c.profiles?.full_name || "Unknown"}
+                        </option>
+                      ))}
+                    </select>
+                  </div>
+                  <label className={cn("flex flex-col items-center justify-center cursor-pointer", !uploadClientId && "opacity-50 pointer-events-none")}>
                     <div className="w-16 h-16 rounded-2xl bg-primary/10 flex items-center justify-center mb-4">
                       {uploading ? (
                         <Loader2 className="w-7 h-7 animate-spin text-primary" />
@@ -417,13 +432,13 @@ const NutritionistDashboard = () => {
                     <p className="text-sm font-medium text-foreground mb-1">
                       {uploading ? "Uploading..." : "Upload Patient Report"}
                     </p>
-                    <p className="text-xs text-muted-foreground">PDF files only • Clinical diet plans, assessments</p>
+                    <p className="text-xs text-muted-foreground">PDF files only • Select a patient first</p>
                     <input
                       type="file"
                       accept=".pdf"
                       className="hidden"
                       onChange={(e) => handleFileUpload(e)}
-                      disabled={uploading}
+                      disabled={uploading || !uploadClientId}
                     />
                   </label>
                 </CardContent>

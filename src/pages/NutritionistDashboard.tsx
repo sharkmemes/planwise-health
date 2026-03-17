@@ -43,8 +43,9 @@ import {
 const sideNav = [
   { icon: Users, label: "Patients", id: "patients" },
   { icon: FileUp, label: "Reports", id: "reports" },
-  { icon: BarChart3, label: "Analytics", id: "analytics" },
   { icon: MessageSquare, label: "Messages", id: "messages" },
+  { icon: CalendarDays, label: "Appointments", id: "appointments" },
+  { icon: BarChart3, label: "Analytics", id: "analytics" },
   { icon: Settings, label: "Settings", id: "settings" },
 ];
 

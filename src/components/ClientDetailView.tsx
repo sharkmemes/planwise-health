@@ -27,6 +27,10 @@ const moodEmoji: Record<string, string> = {
 };
 
 const ClientDetailView = ({ clientId, clientName, onBack }: ClientDetailViewProps) => {
+  const { user } = useAuth();
+  const { toast } = useToast();
+  const queryClient = useQueryClient();
+  const [uploading, setUploading] = useState(false);
   // Fetch client's active report
   const { data: report, isLoading: reportLoading } = useQuery({
     queryKey: ["client-report-detail", clientId],

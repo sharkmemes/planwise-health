@@ -92,10 +92,36 @@ const NutritionistDashboard = () => {
 
     if (insertError) {
       toast({ title: "Error saving report", description: insertError.message, variant: "destructive" });
-    } else {
-      toast({ title: "Report uploaded", description: `${file.name} is being processed.` });
+      setUploading(false);
+      return;
+    }
+
+    toast({ title: "Report uploaded", description: `Parsing ${file.name} with AI...` });
+    refetchReports();
+
+    // Trigger AI parsing
+    const { data: insertedReport } = await supabase
+      .from("patient_reports")
+      .select("id")
+      .eq("nutritionist_id", user.id)
+      .eq("file_name", file.name)
+      .order("created_at", { ascending: false })
+      .limit(1)
+      .single();
+
+    if (insertedReport) {
+      const { data: parseResult, error: parseError } = await supabase.functions.invoke("parse-report", {
+        body: { report_id: insertedReport.id },
+      });
+
+      if (parseError) {
+        toast({ title: "Parsing failed", description: "Could not extract data from the PDF.", variant: "destructive" });
+      } else {
+        toast({ title: "Report parsed!", description: "Meal plans and nutrition data extracted successfully." });
+      }
       refetchReports();
     }
+
     setUploading(false);
   };
 
@@ -318,32 +344,77 @@ const NutritionistDashboard = () => {
                     </div>
                   ) : (
                     <div className="space-y-2">
-                      {reports.map((report: any) => (
-                        <div key={report.id} className="flex items-center justify-between p-3 rounded-lg hover:bg-secondary/50 transition-colors">
-                          <div className="flex items-center gap-3">
-                            <div className="w-9 h-9 rounded-lg bg-accent/10 flex items-center justify-center">
-                              <FileUp className="w-4 h-4 text-accent" />
+                      {reports.map((report: any) => {
+                        const parsed = report.parsed_data as any;
+                        return (
+                          <div key={report.id} className="p-3 rounded-lg hover:bg-secondary/50 transition-colors">
+                            <div className="flex items-center justify-between">
+                              <div className="flex items-center gap-3">
+                                <div className="w-9 h-9 rounded-lg bg-accent/10 flex items-center justify-center">
+                                  <FileUp className="w-4 h-4 text-accent" />
+                                </div>
+                                <div>
+                                  <p className="text-sm font-medium text-foreground">{report.file_name}</p>
+                                  <p className="text-xs text-muted-foreground">
+                                    {report.profiles?.full_name || "Unassigned"} • {new Date(report.created_at).toLocaleDateString()}
+                                  </p>
+                                </div>
+                              </div>
+                              <div className="flex items-center gap-2">
+                                <Badge
+                                  variant={report.status === "active" ? "default" : report.status === "pending" ? "secondary" : "outline"}
+                                  className="text-xs"
+                                >
+                                  {report.status}
+                                </Badge>
+                                <Button variant="ghost" size="icon" className="h-8 w-8">
+                                  <MoreHorizontal className="w-4 h-4" />
+                                </Button>
+                              </div>
                             </div>
-                            <div>
-                              <p className="text-sm font-medium text-foreground">{report.file_name}</p>
-                              <p className="text-xs text-muted-foreground">
-                                {report.profiles?.full_name || "Unassigned"} • {new Date(report.created_at).toLocaleDateString()}
-                              </p>
-                            </div>
+                            {parsed && (
+                              <div className="mt-3 ml-12 grid grid-cols-2 sm:grid-cols-4 gap-2">
+                                {parsed.calorie_target && (
+                                  <div className="rounded-md bg-primary/5 p-2">
+                                    <p className="text-[10px] text-muted-foreground uppercase tracking-wider">Calories</p>
+                                    <p className="text-sm font-semibold font-mono-data text-primary">{parsed.calorie_target} kcal</p>
+                                  </div>
+                                )}
+                                {parsed.macros?.protein_g && (
+                                  <div className="rounded-md bg-primary/5 p-2">
+                                    <p className="text-[10px] text-muted-foreground uppercase tracking-wider">Protein</p>
+                                    <p className="text-sm font-semibold font-mono-data text-primary">{parsed.macros.protein_g}g</p>
+                                  </div>
+                                )}
+                                {parsed.macros?.carbs_g && (
+                                  <div className="rounded-md bg-primary/5 p-2">
+                                    <p className="text-[10px] text-muted-foreground uppercase tracking-wider">Carbs</p>
+                                    <p className="text-sm font-semibold font-mono-data text-primary">{parsed.macros.carbs_g}g</p>
+                                  </div>
+                                )}
+                                {parsed.macros?.fat_g && (
+                                  <div className="rounded-md bg-primary/5 p-2">
+                                    <p className="text-[10px] text-muted-foreground uppercase tracking-wider">Fat</p>
+                                    <p className="text-sm font-semibold font-mono-data text-primary">{parsed.macros.fat_g}g</p>
+                                  </div>
+                                )}
+                                {parsed.meal_plan?.length > 0 && (
+                                  <div className="col-span-full rounded-md bg-secondary/50 p-2">
+                                    <p className="text-[10px] text-muted-foreground uppercase tracking-wider mb-1">Meal Plan</p>
+                                    <p className="text-xs text-foreground">{parsed.meal_plan.length} days extracted • {parsed.meal_plan.reduce((acc: number, d: any) => acc + (d.meals?.length || 0), 0)} meals total</p>
+                                  </div>
+                                )}
+                                {parsed.recommendations?.length > 0 && (
+                                  <div className="col-span-full rounded-md bg-secondary/50 p-2">
+                                    <p className="text-[10px] text-muted-foreground uppercase tracking-wider mb-1">Recommendations</p>
+                                    <p className="text-xs text-foreground">{parsed.recommendations.slice(0, 3).join(" • ")}{parsed.recommendations.length > 3 ? ` +${parsed.recommendations.length - 3} more` : ""}</p>
+                                  </div>
+                                )}
+                              </div>
+                            )}
                           </div>
-                          <div className="flex items-center gap-2">
-                            <Badge
-                              variant={report.status === "active" ? "default" : report.status === "pending" ? "secondary" : "outline"}
-                              className="text-xs"
-                            >
-                              {report.status}
-                            </Badge>
-                            <Button variant="ghost" size="icon" className="h-8 w-8">
-                              <MoreHorizontal className="w-4 h-4" />
-                            </Button>
-                          </div>
-                        </div>
-                      ))}
+                        );
+                      })}
                     </div>
                   )}
                 </CardContent>

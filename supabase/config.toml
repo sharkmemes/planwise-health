@@ -1,1 +1,4 @@
 project_id = "biywdfdgvnqgwvlqnylx"
+
+[functions.parse-report]
+verify_jwt = false

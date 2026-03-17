@@ -235,7 +235,15 @@ const NutritionistDashboard = () => {
           </div>
 
           {/* Patients Tab */}
-          {activeTab === "patients" && (
+          {activeTab === "patients" && selectedClient && (
+            <ClientDetailView
+              clientId={selectedClient.id}
+              clientName={selectedClient.name}
+              onBack={() => setSelectedClient(null)}
+            />
+          )}
+
+          {activeTab === "patients" && !selectedClient && (
             <div className="space-y-6">
               {/* Stats */}
               <div className="grid grid-cols-1 sm:grid-cols-3 gap-4">

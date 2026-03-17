@@ -127,8 +127,14 @@ Deno.serve(async (req) => {
     }
 
     // Convert PDF to base64
-    const arrayBuffer = await fileData.arrayBuffer();
-    const base64 = btoa(String.fromCharCode(...new Uint8Array(arrayBuffer)));
+    // Convert PDF to base64 (chunk to avoid stack overflow)
+    const uint8 = new Uint8Array(await fileData.arrayBuffer());
+    let binary = "";
+    const chunkSize = 8192;
+    for (let i = 0; i < uint8.length; i += chunkSize) {
+      binary += String.fromCharCode(...uint8.subarray(i, i + chunkSize));
+    }
+    const base64 = btoa(binary);
 
     // Call Gemini via Lovable AI proxy to extract structured data
     const lovableApiKey = Deno.env.get("LOVABLE_API_KEY");

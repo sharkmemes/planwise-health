@@ -465,10 +465,10 @@ const NutritionistDashboard = () => {
                   </CardHeader>
                   <CardContent className="space-y-4">
                     {[
-                      { label: "Meal Adherence", value: "78%", trend: "up" },
-                      { label: "Calorie Target", value: "85%", trend: "up" },
-                      { label: "Exercise Completion", value: "62%", trend: "down" },
-                      { label: "Water Intake", value: "71%", trend: "up" },
+                      { label: "Overall Adherence", value: `${analytics.adherence}%`, trend: analytics.adherence >= 50 ? "up" : "down" },
+                      { label: "Calorie Tracking", value: `${analytics.calorieAdherence}%`, trend: analytics.calorieAdherence >= 50 ? "up" : "down" },
+                      { label: "Exercise Completion", value: `${analytics.exerciseRate}%`, trend: analytics.exerciseRate >= 50 ? "up" : "down" },
+                      { label: "Water Intake", value: `${analytics.waterRate}%`, trend: analytics.waterRate >= 50 ? "up" : "down" },
                     ].map((metric) => (
                       <div key={metric.label} className="flex items-center justify-between">
                         <span className="text-sm text-muted-foreground">{metric.label}</span>

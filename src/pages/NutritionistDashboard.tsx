@@ -89,63 +89,44 @@ const NutritionistDashboard = () => {
   const { data: allAssignments, isLoading: clientsLoading } = useQuery({
     queryKey: ["all-assignments", user?.id],
     queryFn: async () => {
-      // 1. Get assignments
-      const { data: rels } = await supabase
+      const { data: rels, error: relsError } = await supabase
         .from("nutritionist_clients")
         .select("*");
+      if (relsError) throw relsError;
 
-      // 2. Get reports by this nutritionist to find patients from reports
-      const { data: myReports } = await supabase
-        .from("patient_reports")
-        .select("client_id, nutritionist_id")
-        .eq("nutritionist_id", user!.id);
-
-      // Build a combined patient list: assignments + report-based patients
-      const assignmentMap = new Map<string, any>();
-
-      // Add from assignments
-      (rels || []).forEach((r: any) => {
-        assignmentMap.set(r.client_id, r);
-      });
-
-      // Add from reports (as virtual assignments if not already present)
-      (myReports || []).forEach((r: any) => {
-        if (!assignmentMap.has(r.client_id)) {
-          assignmentMap.set(r.client_id, {
-            id: `report-${r.client_id}`,
-            client_id: r.client_id,
-            nutritionist_id: r.nutritionist_id,
-            status: "active",
-            created_at: new Date().toISOString(),
-          });
-        }
-      });
-
-      const combined = Array.from(assignmentMap.values());
-      if (!combined.length) return [];
-
-      const clientIds = [...new Set(combined.map((r: any) => r.client_id))];
-
-      // Filter to only users with the 'client' role
-      const { data: clientRoles } = await supabase
+      const { data: clientRoles, error: rolesError } = await supabase
         .from("user_roles")
         .select("user_id")
-        .eq("role", "client")
-        .in("user_id", clientIds);
-      const validClientIds = new Set((clientRoles || []).map((r: any) => r.user_id));
-      const filteredCombined = combined.filter((r: any) => validClientIds.has(r.client_id));
-      if (!filteredCombined.length) return [];
+        .eq("role", "client");
+      if (rolesError) throw rolesError;
 
-      const finalClientIds = [...new Set(filteredCombined.map((r: any) => r.client_id))];
-      const doctorIds = [...new Set(filteredCombined.map((r: any) => r.nutritionist_id))];
-      const allUserIds = [...new Set([...finalClientIds, ...doctorIds])];
+      const clientIds = [...new Set((clientRoles || []).map((r: any) => r.user_id))];
+      if (!clientIds.length) return [];
 
-      const { data: profiles } = await supabase
+      const assignedClientIds = new Set((rels || []).map((r: any) => r.client_id));
+      const combined = [
+        ...(rels || []),
+        ...clientIds
+          .filter((clientId) => !assignedClientIds.has(clientId))
+          .map((clientId) => ({
+            id: `client-${clientId}`,
+            client_id: clientId,
+            nutritionist_id: null,
+            status: "unassigned",
+            created_at: new Date().toISOString(),
+          })),
+      ];
+
+      const doctorIds = [...new Set((rels || []).map((r: any) => r.nutritionist_id).filter(Boolean))];
+      const allUserIds = [...new Set([...clientIds, ...doctorIds])];
+
+      const { data: profiles, error: profilesError } = await supabase
         .from("profiles")
         .select("user_id, full_name, avatar_url, phone")
         .in("user_id", allUserIds);
+      if (profilesError) throw profilesError;
 
-      return filteredCombined.map((r: any) => ({
+      return combined.map((r: any) => ({
         ...r,
         profiles: profiles?.find((p: any) => p.user_id === r.client_id) || null,
         doctor_profile: profiles?.find((p: any) => p.user_id === r.nutritionist_id) || null,

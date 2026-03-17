@@ -21,7 +21,7 @@ const Dashboard = () => {
 
       <main className="flex-1 min-w-0 pb-20 md:pb-0">
         <div className="max-w-7xl mx-auto px-3 sm:px-4 lg:px-6 py-4 sm:py-6">
-          <DashboardHeader />
+          <DashboardHeader parsedData={parsed} reportCreatedAt={report?.created_at} />
 
           {isLoading ? (
             <div className="flex justify-center py-16">

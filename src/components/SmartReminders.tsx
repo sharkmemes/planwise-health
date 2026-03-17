@@ -18,7 +18,8 @@ interface SmartRemindersProps {
   parsedData?: ParsedReport | null;
 }
 
-function parseTime(timeStr: string): { hours: number; minutes: number } | null {
+function parseTime(timeStr: string | null | undefined): { hours: number; minutes: number } | null {
+  if (!timeStr) return null;
   const match = timeStr.match(/(\d{1,2}):?(\d{2})?\s*(AM|PM)?/i);
   if (!match) return null;
   let hours = parseInt(match[1]);

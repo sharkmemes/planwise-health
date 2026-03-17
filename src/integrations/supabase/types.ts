@@ -14,6 +14,51 @@ export type Database = {
   }
   public: {
     Tables: {
+      daily_logs: {
+        Row: {
+          calories_consumed: number | null
+          created_at: string
+          exercise_minutes: number | null
+          exercise_notes: string | null
+          id: string
+          log_date: string
+          mood: string | null
+          notes: string | null
+          updated_at: string
+          user_id: string
+          water_glasses: number | null
+          weight_kg: number | null
+        }
+        Insert: {
+          calories_consumed?: number | null
+          created_at?: string
+          exercise_minutes?: number | null
+          exercise_notes?: string | null
+          id?: string
+          log_date?: string
+          mood?: string | null
+          notes?: string | null
+          updated_at?: string
+          user_id: string
+          water_glasses?: number | null
+          weight_kg?: number | null
+        }
+        Update: {
+          calories_consumed?: number | null
+          created_at?: string
+          exercise_minutes?: number | null
+          exercise_notes?: string | null
+          id?: string
+          log_date?: string
+          mood?: string | null
+          notes?: string | null
+          updated_at?: string
+          user_id?: string
+          water_glasses?: number | null
+          weight_kg?: number | null
+        }
+        Relationships: []
+      }
       nutritionist_clients: {
         Row: {
           client_id: string

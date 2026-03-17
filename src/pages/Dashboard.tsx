@@ -6,12 +6,14 @@ import MealTimeline from "@/components/MealTimeline";
 import AIChatPanel from "@/components/AIChatPanel";
 import HealthTips from "@/components/HealthTips";
 import WeeklyOverview from "@/components/WeeklyOverview";
+import SmartReminders from "@/components/SmartReminders";
+import ProgressPage from "@/pages/ProgressPage";
 import { useClientReport } from "@/hooks/useClientReport";
 import { Loader2 } from "lucide-react";
 
 const Dashboard = () => {
   const [activeTab, setActiveTab] = useState("dashboard");
-  const { parsed, todayPlan, isLoading, hasReport } = useClientReport();
+  const { parsed, todayPlan, isLoading } = useClientReport();
 
   return (
     <div className="flex min-h-screen bg-background">
@@ -27,22 +29,45 @@ const Dashboard = () => {
             </div>
           ) : (
             <>
-              <StatusBar parsedData={parsed} />
+              {activeTab === "dashboard" && (
+                <>
+                  <StatusBar parsedData={parsed} />
 
-              <div className="mt-6">
-                <HealthTips recommendations={parsed?.recommendations} />
-              </div>
+                  <div className="mt-6">
+                    <HealthTips recommendations={parsed?.recommendations} />
+                  </div>
 
-              <div className="mt-6 grid grid-cols-1 lg:grid-cols-12 gap-6">
-                <div className="lg:col-span-8">
-                  <MealTimeline todayPlan={todayPlan} />
-                </div>
+                  <div className="mt-6 grid grid-cols-1 lg:grid-cols-12 gap-6">
+                    <div className="lg:col-span-8">
+                      <MealTimeline todayPlan={todayPlan} />
+                    </div>
 
-                <div className="lg:col-span-4 space-y-4">
-                  <WeeklyOverview />
+                    <div className="lg:col-span-4 space-y-4">
+                      <SmartReminders parsedData={parsed} />
+                      <WeeklyOverview />
+                      <AIChatPanel parsedData={parsed} />
+                    </div>
+                  </div>
+                </>
+              )}
+
+              {activeTab === "progress" && <ProgressPage />}
+
+              {activeTab === "meals" && <MealTimeline todayPlan={todayPlan} />}
+
+              {activeTab === "chat" && (
+                <div className="max-w-2xl mx-auto h-[calc(100vh-160px)]">
                   <AIChatPanel parsedData={parsed} />
                 </div>
-              </div>
+              )}
+
+              {(activeTab === "reports" || activeTab === "settings") && (
+                <div className="bg-card rounded-xl surface-glow p-16 text-center">
+                  <p className="text-sm text-muted-foreground">
+                    {activeTab === "reports" ? "Reports" : "Settings"} coming soon
+                  </p>
+                </div>
+              )}
             </>
           )}
         </div>

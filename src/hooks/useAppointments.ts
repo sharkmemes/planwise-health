@@ -17,7 +17,7 @@ export interface Appointment {
 }
 
 export function useAppointments() {
-  const { user, hasRole } = useAuth();
+  const { user, hasRole, profile } = useAuth();
   const queryClient = useQueryClient();
 
   const { data: appointments = [], isLoading } = useQuery({
@@ -51,6 +51,29 @@ export function useAppointments() {
     enabled: !!user,
   });
 
+  const sendNotification = async (
+    event: "booked" | "confirmed" | "rejected",
+    appt: { id?: string; client_id: string; nutritionist_id: string; scheduled_at: string },
+    clientName?: string | null,
+    nutritionistName?: string | null,
+  ) => {
+    try {
+      await supabase.functions.invoke("appointment-notify", {
+        body: {
+          appointment_id: appt.id || "unknown",
+          event,
+          client_id: appt.client_id,
+          nutritionist_id: appt.nutritionist_id,
+          scheduled_at: appt.scheduled_at,
+          client_name: clientName || profile?.full_name || "A patient",
+          nutritionist_name: nutritionistName || "your nutritionist",
+        },
+      });
+    } catch (err) {
+      console.error("Notification send failed:", err);
+    }
+  };
+
   const bookAppointment = useMutation({
     mutationFn: async (appt: {
       nutritionist_id: string;
@@ -58,24 +81,54 @@ export function useAppointments() {
       duration_minutes?: number;
       notes?: string;
     }) => {
-      const { error } = await supabase.from("appointments").insert({
+      const { data, error } = await supabase.from("appointments").insert({
         client_id: user!.id,
         ...appt,
-      });
+      }).select().single();
       if (error) throw error;
+      return data;
     },
-    onSuccess: () => queryClient.invalidateQueries({ queryKey: ["appointments"] }),
+    onSuccess: (data) => {
+      queryClient.invalidateQueries({ queryKey: ["appointments"] });
+      // Send notification
+      sendNotification("booked", {
+        id: data.id,
+        client_id: data.client_id,
+        nutritionist_id: data.nutritionist_id,
+        scheduled_at: data.scheduled_at,
+      });
+    },
   });
 
   const updateAppointment = useMutation({
     mutationFn: async ({ id, status, notes }: { id: string; status?: string; notes?: string }) => {
-      const updates: any = {};
+      const updates: Record<string, string> = {};
       if (status) updates.status = status;
       if (notes !== undefined) updates.notes = notes;
-      const { error } = await supabase.from("appointments").update(updates).eq("id", id);
+      const { data, error } = await supabase
+        .from("appointments")
+        .update(updates)
+        .eq("id", id)
+        .select()
+        .single();
       if (error) throw error;
+      return { ...data, newStatus: status };
     },
-    onSuccess: () => queryClient.invalidateQueries({ queryKey: ["appointments"] }),
+    onSuccess: (data) => {
+      queryClient.invalidateQueries({ queryKey: ["appointments"] });
+      // Send notification for confirm/reject
+      const event = data.newStatus === "confirmed" ? "confirmed" : data.newStatus === "rejected" ? "rejected" : null;
+      if (event) {
+        // Look up names from cached appointments
+        const cached = appointments.find((a) => a.id === data.id);
+        sendNotification(event, {
+          id: data.id,
+          client_id: data.client_id,
+          nutritionist_id: data.nutritionist_id,
+          scheduled_at: data.scheduled_at,
+        }, cached?.client_profile?.full_name, cached?.nutritionist_profile?.full_name);
+      }
+    },
   });
 
   return { appointments, isLoading, bookAppointment, updateAppointment };

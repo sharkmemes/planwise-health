@@ -7,8 +7,25 @@ import {
   Leaf, ChevronLeft, Users, FileUp, BarChart3, MessageSquare, Settings,
   Upload, Search, MoreHorizontal, Eye, TrendingUp, TrendingDown,
   Loader2, LogOut, Trash2, Edit, UserMinus, CheckCircle, XCircle,
+  CalendarDays,
 } from "lucide-react";
 import { cn } from "@/lib/utils";
+import { Button } from "@/components/ui/button";
+import { Input } from "@/components/ui/input";
+import { Card, CardContent, CardDescription, CardHeader, CardTitle } from "@/components/ui/card";
+import { Badge } from "@/components/ui/badge";
+import { useToast } from "@/hooks/use-toast";
+import ClientDetailView from "@/components/ClientDetailView";
+import NotificationBell from "@/components/NotificationBell";
+import AppointmentBooking from "@/components/AppointmentBooking";
+import DoctorChatList from "@/components/DoctorChatList";
+import {
+  DropdownMenu, DropdownMenuContent, DropdownMenuItem, DropdownMenuTrigger, DropdownMenuSeparator,
+} from "@/components/ui/dropdown-menu";
+import {
+  AlertDialog, AlertDialogAction, AlertDialogCancel, AlertDialogContent,
+  AlertDialogDescription, AlertDialogFooter, AlertDialogHeader, AlertDialogTitle,
+} from "@/components/ui/alert-dialog";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
 import { Card, CardContent, CardDescription, CardHeader, CardTitle } from "@/components/ui/card";

@@ -14,6 +14,7 @@ import { Input } from "@/components/ui/input";
 import { Card, CardContent, CardDescription, CardHeader, CardTitle } from "@/components/ui/card";
 import { Badge } from "@/components/ui/badge";
 import { useToast } from "@/hooks/use-toast";
+import ClientDetailView from "@/components/ClientDetailView";
 
 const sideNav = [
   { icon: Users, label: "Patients", id: "patients" },
@@ -30,6 +31,7 @@ const NutritionistDashboard = () => {
   const [collapsed, setCollapsed] = useState(false);
   const [uploading, setUploading] = useState(false);
   const [searchQuery, setSearchQuery] = useState("");
+  const [selectedClient, setSelectedClient] = useState<{ id: string; name: string } | null>(null);
 
   // Fetch clients
   const { data: clients, isLoading: clientsLoading } = useQuery({
@@ -233,7 +235,15 @@ const NutritionistDashboard = () => {
           </div>
 
           {/* Patients Tab */}
-          {activeTab === "patients" && (
+          {activeTab === "patients" && selectedClient && (
+            <ClientDetailView
+              clientId={selectedClient.id}
+              clientName={selectedClient.name}
+              onBack={() => setSelectedClient(null)}
+            />
+          )}
+
+          {activeTab === "patients" && !selectedClient && (
             <div className="space-y-6">
               {/* Stats */}
               <div className="grid grid-cols-1 sm:grid-cols-3 gap-4">
@@ -316,7 +326,7 @@ const NutritionistDashboard = () => {
                             <Badge variant={client.status === "active" ? "default" : "secondary"} className="text-xs">
                               {client.status}
                             </Badge>
-                            <Button variant="ghost" size="icon" className="h-8 w-8">
+                            <Button variant="ghost" size="icon" className="h-8 w-8" onClick={() => setSelectedClient({ id: client.client_id, name: client.profiles?.full_name || "Unknown" })}>
                               <Eye className="w-4 h-4" />
                             </Button>
                           </div>

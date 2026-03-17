@@ -351,27 +351,42 @@ const NutritionistDashboard = () => {
                     </div>
                   ) : (
                     <div className="space-y-2">
-                      {filteredClients.map((client: any) => (
-                        <div key={client.id} className="flex items-center justify-between p-3 rounded-lg hover:bg-secondary/50 transition-colors">
-                          <div className="flex items-center gap-3">
-                            <div className="w-9 h-9 rounded-full bg-primary/10 flex items-center justify-center text-xs font-medium text-primary">
-                              {client.profiles?.full_name?.split(" ").map((n: string) => n[0]).join("").toUpperCase().slice(0, 2) || "??"}
+                      {filteredClients.map((client: any) => {
+                        const isMyPatient = client.doctors?.some((d: any) => d?.user_id === user?.id);
+                        const doctorNames = client.doctors?.filter(Boolean).map((d: any) => `Dr. ${d.full_name?.split(" ").pop() || "?"}`).join(", ") || "Unassigned";
+                        return (
+                          <div key={client.client_id} className="flex items-center justify-between p-3 rounded-lg hover:bg-secondary/50 transition-colors">
+                            <div className="flex items-center gap-3">
+                              <div className="w-9 h-9 rounded-full bg-primary/10 flex items-center justify-center text-xs font-medium text-primary">
+                                {client.profiles?.full_name?.split(" ").map((n: string) => n[0]).join("").toUpperCase().slice(0, 2) || "??"}
+                              </div>
+                              <div>
+                                <p className="text-sm font-medium text-foreground">{client.profiles?.full_name || "Unknown"}</p>
+                                <div className="flex items-center gap-2 mt-0.5">
+                                  <p className="text-xs text-muted-foreground">{client.profiles?.phone || "No phone"}</p>
+                                  <Badge variant={isMyPatient ? "default" : "outline"} className="text-[10px] px-1.5 py-0">
+                                    {isMyPatient ? "Your patient" : doctorNames}
+                                  </Badge>
+                                </div>
+                              </div>
                             </div>
-                            <div>
-                              <p className="text-sm font-medium text-foreground">{client.profiles?.full_name || "Unknown"}</p>
-                              <p className="text-xs text-muted-foreground">{client.profiles?.phone || "No phone"}</p>
+                            <div className="flex items-center gap-2">
+                              <Badge variant={client.status === "active" ? "default" : "secondary"} className="text-xs">
+                                {client.status}
+                              </Badge>
+                              {isMyPatient ? (
+                                <Button variant="ghost" size="icon" className="h-8 w-8" onClick={() => setSelectedClient({ id: client.client_id, name: client.profiles?.full_name || "Unknown" })}>
+                                  <Eye className="w-4 h-4" />
+                                </Button>
+                              ) : (
+                                <Button variant="ghost" size="icon" className="h-8 w-8 opacity-30 cursor-not-allowed" disabled title="Only the assigned doctor can view details">
+                                  <Eye className="w-4 h-4" />
+                                </Button>
+                              )}
                             </div>
                           </div>
-                          <div className="flex items-center gap-2">
-                            <Badge variant={client.status === "active" ? "default" : "secondary"} className="text-xs">
-                              {client.status}
-                            </Badge>
-                            <Button variant="ghost" size="icon" className="h-8 w-8" onClick={() => setSelectedClient({ id: client.client_id, name: client.profiles?.full_name || "Unknown" })}>
-                              <Eye className="w-4 h-4" />
-                            </Button>
-                          </div>
-                        </div>
-                      ))}
+                        );
+                      })}
                     </div>
                   )}
                 </CardContent>

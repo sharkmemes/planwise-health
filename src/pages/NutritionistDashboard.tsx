@@ -32,6 +32,7 @@ const NutritionistDashboard = () => {
   const [uploading, setUploading] = useState(false);
   const [searchQuery, setSearchQuery] = useState("");
   const [selectedClient, setSelectedClient] = useState<{ id: string; name: string } | null>(null);
+  const [uploadClientId, setUploadClientId] = useState<string>("");
 
   // Fetch ALL patient assignments (all doctors' patients visible)
   const { data: allAssignments, isLoading: clientsLoading } = useQuery({

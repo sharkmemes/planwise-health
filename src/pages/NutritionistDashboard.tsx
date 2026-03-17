@@ -32,33 +32,39 @@ const NutritionistDashboard = () => {
   const [uploading, setUploading] = useState(false);
   const [searchQuery, setSearchQuery] = useState("");
   const [selectedClient, setSelectedClient] = useState<{ id: string; name: string } | null>(null);
+  const [uploadClientId, setUploadClientId] = useState<string>("");
 
-  // Fetch clients
-  const { data: clients, isLoading: clientsLoading } = useQuery({
-    queryKey: ["nutritionist-clients", user?.id],
+  // Fetch ALL patient assignments (all doctors' patients visible)
+  const { data: allAssignments, isLoading: clientsLoading } = useQuery({
+    queryKey: ["all-assignments"],
     queryFn: async () => {
       const { data: rels, error } = await supabase
         .from("nutritionist_clients")
-        .select("*")
-        .eq("nutritionist_id", user!.id);
+        .select("*");
       if (error) throw error;
       if (!rels?.length) return [];
 
-      // Fetch profiles for all client_ids
-      const clientIds = rels.map((r: any) => r.client_id);
+      const clientIds = [...new Set(rels.map((r: any) => r.client_id))];
+      const doctorIds = [...new Set(rels.map((r: any) => r.nutritionist_id))];
+      const allUserIds = [...new Set([...clientIds, ...doctorIds])];
+
       const { data: profiles } = await supabase
         .from("profiles")
         .select("user_id, full_name, avatar_url, phone")
-        .in("user_id", clientIds);
+        .in("user_id", allUserIds);
 
-      // Merge profiles onto clients
       return rels.map((r: any) => ({
         ...r,
         profiles: profiles?.find((p: any) => p.user_id === r.client_id) || null,
+        doctor_profile: profiles?.find((p: any) => p.user_id === r.nutritionist_id) || null,
       }));
     },
     enabled: !!user,
   });
+
+  // Derived: my patients vs all
+  const myClients = allAssignments?.filter((a: any) => a.nutritionist_id === user?.id) || [];
+  const clients = allAssignments || [];
 
   // Fetch reports
   const { data: reports, isLoading: reportsLoading, refetch: refetchReports } = useQuery({
@@ -138,8 +144,13 @@ const NutritionistDashboard = () => {
 
     const { data: urlData } = supabase.storage.from("reports").getPublicUrl(filePath);
 
-    // Create report record (use first client or placeholder)
-    const targetClientId = clientId || clients?.[0]?.client_id || user.id;
+    // Create report record - must have a patient selected
+    const targetClientId = clientId || uploadClientId;
+    if (!targetClientId) {
+      toast({ title: "No patient selected", description: "Please select a patient before uploading.", variant: "destructive" });
+      setUploading(false);
+      return;
+    }
     const { error: insertError } = await supabase.from("patient_reports").insert({
       nutritionist_id: user.id,
       client_id: targetClientId,
@@ -187,7 +198,18 @@ const NutritionistDashboard = () => {
     ? profile.full_name.split(" ").map((n) => n[0]).join("").toUpperCase().slice(0, 2)
     : "DR";
 
-  const filteredClients = clients?.filter((c: any) =>
+  // Deduplicate patients (a patient may have multiple doctor assignments)
+  const uniquePatients = clients?.reduce((acc: any[], c: any) => {
+    const existing = acc.find((a: any) => a.client_id === c.client_id);
+    if (!existing) {
+      acc.push({ ...c, doctors: [c.doctor_profile] });
+    } else {
+      existing.doctors.push(c.doctor_profile);
+    }
+    return acc;
+  }, []) || [];
+
+  const filteredClients = uniquePatients.filter((c: any) =>
     c.profiles?.full_name?.toLowerCase().includes(searchQuery.toLowerCase())
   );
 
@@ -248,7 +270,7 @@ const NutritionistDashboard = () => {
                 Welcome, Dr. {profile?.full_name?.split(" ").pop() || "Nutritionist"}
               </h1>
               <p className="text-sm text-muted-foreground mt-0.5">
-                {clients?.length || 0} active patients • {reports?.filter((r: any) => r.status === "pending").length || 0} pending reports
+                {myClients.length} assigned to you • {uniquePatients.length} total patients • {reports?.filter((r: any) => r.status === "pending").length || 0} pending reports
               </p>
             </div>
             <div className="flex items-center gap-3">
@@ -335,27 +357,42 @@ const NutritionistDashboard = () => {
                     </div>
                   ) : (
                     <div className="space-y-2">
-                      {filteredClients.map((client: any) => (
-                        <div key={client.id} className="flex items-center justify-between p-3 rounded-lg hover:bg-secondary/50 transition-colors">
-                          <div className="flex items-center gap-3">
-                            <div className="w-9 h-9 rounded-full bg-primary/10 flex items-center justify-center text-xs font-medium text-primary">
-                              {client.profiles?.full_name?.split(" ").map((n: string) => n[0]).join("").toUpperCase().slice(0, 2) || "??"}
+                      {filteredClients.map((client: any) => {
+                        const isMyPatient = client.doctors?.some((d: any) => d?.user_id === user?.id);
+                        const doctorNames = client.doctors?.filter(Boolean).map((d: any) => `Dr. ${d.full_name?.split(" ").pop() || "?"}`).join(", ") || "Unassigned";
+                        return (
+                          <div key={client.client_id} className="flex items-center justify-between p-3 rounded-lg hover:bg-secondary/50 transition-colors">
+                            <div className="flex items-center gap-3">
+                              <div className="w-9 h-9 rounded-full bg-primary/10 flex items-center justify-center text-xs font-medium text-primary">
+                                {client.profiles?.full_name?.split(" ").map((n: string) => n[0]).join("").toUpperCase().slice(0, 2) || "??"}
+                              </div>
+                              <div>
+                                <p className="text-sm font-medium text-foreground">{client.profiles?.full_name || "Unknown"}</p>
+                                <div className="flex items-center gap-2 mt-0.5">
+                                  <p className="text-xs text-muted-foreground">{client.profiles?.phone || "No phone"}</p>
+                                  <Badge variant={isMyPatient ? "default" : "outline"} className="text-[10px] px-1.5 py-0">
+                                    {isMyPatient ? "Your patient" : doctorNames}
+                                  </Badge>
+                                </div>
+                              </div>
                             </div>
-                            <div>
-                              <p className="text-sm font-medium text-foreground">{client.profiles?.full_name || "Unknown"}</p>
-                              <p className="text-xs text-muted-foreground">{client.profiles?.phone || "No phone"}</p>
+                            <div className="flex items-center gap-2">
+                              <Badge variant={client.status === "active" ? "default" : "secondary"} className="text-xs">
+                                {client.status}
+                              </Badge>
+                              {isMyPatient ? (
+                                <Button variant="ghost" size="icon" className="h-8 w-8" onClick={() => setSelectedClient({ id: client.client_id, name: client.profiles?.full_name || "Unknown" })}>
+                                  <Eye className="w-4 h-4" />
+                                </Button>
+                              ) : (
+                                <Button variant="ghost" size="icon" className="h-8 w-8 opacity-30 cursor-not-allowed" disabled title="Only the assigned doctor can view details">
+                                  <Eye className="w-4 h-4" />
+                                </Button>
+                              )}
                             </div>
                           </div>
-                          <div className="flex items-center gap-2">
-                            <Badge variant={client.status === "active" ? "default" : "secondary"} className="text-xs">
-                              {client.status}
-                            </Badge>
-                            <Button variant="ghost" size="icon" className="h-8 w-8" onClick={() => setSelectedClient({ id: client.client_id, name: client.profiles?.full_name || "Unknown" })}>
-                              <Eye className="w-4 h-4" />
-                            </Button>
-                          </div>
-                        </div>
-                      ))}
+                        );
+                      })}
                     </div>
                   )}
                 </CardContent>
@@ -366,10 +403,25 @@ const NutritionistDashboard = () => {
           {/* Reports Tab */}
           {activeTab === "reports" && (
             <div className="space-y-6">
-              {/* Upload Area */}
+              {/* Patient selector + Upload */}
               <Card className="surface-glow border-dashed">
-                <CardContent className="p-8">
-                  <label className="flex flex-col items-center justify-center cursor-pointer">
+                <CardContent className="p-8 space-y-4">
+                  <div className="max-w-xs mx-auto">
+                    <label className="text-sm font-medium text-foreground mb-1.5 block">Select Patient</label>
+                    <select
+                      className="w-full h-9 rounded-md border border-border bg-background px-3 text-sm"
+                      value={uploadClientId}
+                      onChange={(e) => setUploadClientId(e.target.value)}
+                    >
+                      <option value="">Choose a patient...</option>
+                      {myClients.map((c: any) => (
+                        <option key={c.client_id} value={c.client_id}>
+                          {c.profiles?.full_name || "Unknown"}
+                        </option>
+                      ))}
+                    </select>
+                  </div>
+                  <label className={cn("flex flex-col items-center justify-center cursor-pointer", !uploadClientId && "opacity-50 pointer-events-none")}>
                     <div className="w-16 h-16 rounded-2xl bg-primary/10 flex items-center justify-center mb-4">
                       {uploading ? (
                         <Loader2 className="w-7 h-7 animate-spin text-primary" />
@@ -380,13 +432,13 @@ const NutritionistDashboard = () => {
                     <p className="text-sm font-medium text-foreground mb-1">
                       {uploading ? "Uploading..." : "Upload Patient Report"}
                     </p>
-                    <p className="text-xs text-muted-foreground">PDF files only • Clinical diet plans, assessments</p>
+                    <p className="text-xs text-muted-foreground">PDF files only • Select a patient first</p>
                     <input
                       type="file"
                       accept=".pdf"
                       className="hidden"
                       onChange={(e) => handleFileUpload(e)}
-                      disabled={uploading}
+                      disabled={uploading || !uploadClientId}
                     />
                   </label>
                 </CardContent>

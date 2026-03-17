@@ -1,0 +1,92 @@
+import { useState } from "react";
+import { motion } from "framer-motion";
+import {
+  LayoutDashboard,
+  Utensils,
+  MessageSquare,
+  TrendingUp,
+  FileText,
+  Settings,
+  ChevronLeft,
+  Leaf,
+} from "lucide-react";
+import { cn } from "@/lib/utils";
+
+const navItems = [
+  { icon: LayoutDashboard, label: "Dashboard", id: "dashboard" },
+  { icon: Utensils, label: "Meal Plan", id: "meals" },
+  { icon: MessageSquare, label: "AI Chat", id: "chat" },
+  { icon: TrendingUp, label: "Progress", id: "progress" },
+  { icon: FileText, label: "Reports", id: "reports" },
+  { icon: Settings, label: "Settings", id: "settings" },
+];
+
+interface AppSidebarProps {
+  activeTab: string;
+  onTabChange: (tab: string) => void;
+}
+
+const AppSidebar = ({ activeTab, onTabChange }: AppSidebarProps) => {
+  const [collapsed, setCollapsed] = useState(false);
+
+  return (
+    <motion.aside
+      animate={{ width: collapsed ? 72 : 240 }}
+      transition={{ duration: 0.2, ease: [0.2, 0, 0, 1] }}
+      className="h-screen sticky top-0 flex flex-col bg-card surface-glow z-20"
+    >
+      {/* Logo */}
+      <div className="flex items-center gap-3 px-5 h-16 border-b border-border">
+        <div className="w-8 h-8 rounded-lg bg-primary flex items-center justify-center flex-shrink-0">
+          <Leaf className="w-4 h-4 text-primary-foreground" />
+        </div>
+        {!collapsed && (
+          <motion.span
+            initial={{ opacity: 0 }}
+            animate={{ opacity: 1 }}
+            className="font-semibold text-foreground tracking-tight"
+          >
+            NutriCare AI
+          </motion.span>
+        )}
+      </div>
+
+      {/* Nav */}
+      <nav className="flex-1 py-4 px-3 space-y-1">
+        {navItems.map((item) => (
+          <button
+            key={item.id}
+            onClick={() => onTabChange(item.id)}
+            className={cn(
+              "w-full flex items-center gap-3 px-3 py-2.5 rounded-lg text-sm font-medium transition-colors duration-200",
+              activeTab === item.id
+                ? "bg-primary/10 text-primary"
+                : "text-muted-foreground hover:bg-secondary hover:text-foreground"
+            )}
+          >
+            <item.icon className="w-[18px] h-[18px] flex-shrink-0" />
+            {!collapsed && <span>{item.label}</span>}
+          </button>
+        ))}
+      </nav>
+
+      {/* Collapse */}
+      <div className="px-3 pb-4">
+        <button
+          onClick={() => setCollapsed(!collapsed)}
+          className="w-full flex items-center gap-3 px-3 py-2.5 rounded-lg text-sm text-muted-foreground hover:bg-secondary transition-colors"
+        >
+          <ChevronLeft
+            className={cn(
+              "w-[18px] h-[18px] transition-transform duration-200",
+              collapsed && "rotate-180"
+            )}
+          />
+          {!collapsed && <span>Collapse</span>}
+        </button>
+      </div>
+    </motion.aside>
+  );
+};
+
+export default AppSidebar;

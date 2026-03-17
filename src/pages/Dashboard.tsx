@@ -9,6 +9,7 @@ import WeeklyOverview from "@/components/WeeklyOverview";
 import SmartReminders from "@/components/SmartReminders";
 import AppointmentBooking from "@/components/AppointmentBooking";
 import NotificationBell from "@/components/NotificationBell";
+import ClientReports from "@/components/ClientReports";
 import ProgressPage from "@/pages/ProgressPage";
 import { useClientReport } from "@/hooks/useClientReport";
 import { useAssignedDoctor } from "@/hooks/useAssignedDoctor";

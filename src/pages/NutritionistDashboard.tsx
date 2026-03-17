@@ -33,32 +33,37 @@ const NutritionistDashboard = () => {
   const [searchQuery, setSearchQuery] = useState("");
   const [selectedClient, setSelectedClient] = useState<{ id: string; name: string } | null>(null);
 
-  // Fetch clients
-  const { data: clients, isLoading: clientsLoading } = useQuery({
-    queryKey: ["nutritionist-clients", user?.id],
+  // Fetch ALL patient assignments (all doctors' patients visible)
+  const { data: allAssignments, isLoading: clientsLoading } = useQuery({
+    queryKey: ["all-assignments"],
     queryFn: async () => {
       const { data: rels, error } = await supabase
         .from("nutritionist_clients")
-        .select("*")
-        .eq("nutritionist_id", user!.id);
+        .select("*");
       if (error) throw error;
       if (!rels?.length) return [];
 
-      // Fetch profiles for all client_ids
-      const clientIds = rels.map((r: any) => r.client_id);
+      const clientIds = [...new Set(rels.map((r: any) => r.client_id))];
+      const doctorIds = [...new Set(rels.map((r: any) => r.nutritionist_id))];
+      const allUserIds = [...new Set([...clientIds, ...doctorIds])];
+
       const { data: profiles } = await supabase
         .from("profiles")
         .select("user_id, full_name, avatar_url, phone")
-        .in("user_id", clientIds);
+        .in("user_id", allUserIds);
 
-      // Merge profiles onto clients
       return rels.map((r: any) => ({
         ...r,
         profiles: profiles?.find((p: any) => p.user_id === r.client_id) || null,
+        doctor_profile: profiles?.find((p: any) => p.user_id === r.nutritionist_id) || null,
       }));
     },
     enabled: !!user,
   });
+
+  // Derived: my patients vs all
+  const myClients = allAssignments?.filter((a: any) => a.nutritionist_id === user?.id) || [];
+  const clients = allAssignments || [];
 
   // Fetch reports
   const { data: reports, isLoading: reportsLoading, refetch: refetchReports } = useQuery({

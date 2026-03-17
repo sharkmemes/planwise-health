@@ -13,7 +13,7 @@ import { Loader2 } from "lucide-react";
 
 const Dashboard = () => {
   const [activeTab, setActiveTab] = useState("dashboard");
-  const { parsed, todayPlan, isLoading } = useClientReport();
+  const { report, parsed, todayPlan, isLoading } = useClientReport();
 
   return (
     <div className="flex min-h-screen bg-background">

@@ -92,10 +92,36 @@ const NutritionistDashboard = () => {
 
     if (insertError) {
       toast({ title: "Error saving report", description: insertError.message, variant: "destructive" });
-    } else {
-      toast({ title: "Report uploaded", description: `${file.name} is being processed.` });
+      setUploading(false);
+      return;
+    }
+
+    toast({ title: "Report uploaded", description: `Parsing ${file.name} with AI...` });
+    refetchReports();
+
+    // Trigger AI parsing
+    const { data: insertedReport } = await supabase
+      .from("patient_reports")
+      .select("id")
+      .eq("nutritionist_id", user.id)
+      .eq("file_name", file.name)
+      .order("created_at", { ascending: false })
+      .limit(1)
+      .single();
+
+    if (insertedReport) {
+      const { data: parseResult, error: parseError } = await supabase.functions.invoke("parse-report", {
+        body: { report_id: insertedReport.id },
+      });
+
+      if (parseError) {
+        toast({ title: "Parsing failed", description: "Could not extract data from the PDF.", variant: "destructive" });
+      } else {
+        toast({ title: "Report parsed!", description: "Meal plans and nutrition data extracted successfully." });
+      }
       refetchReports();
     }
+
     setUploading(false);
   };
 

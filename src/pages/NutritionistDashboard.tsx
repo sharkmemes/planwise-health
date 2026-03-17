@@ -460,15 +460,35 @@ const NutritionistDashboard = () => {
                               <Badge variant={client.status === "active" ? "default" : "secondary"} className="text-xs">
                                 {client.status}
                               </Badge>
-                              {isMyPatient ? (
-                                <Button variant="ghost" size="icon" className="h-8 w-8" onClick={() => setSelectedClient({ id: client.client_id, name: client.profiles?.full_name || "Unknown" })}>
-                                  <Eye className="w-4 h-4" />
-                                </Button>
-                              ) : (
-                                <Button variant="ghost" size="icon" className="h-8 w-8 opacity-30 cursor-not-allowed" disabled title="Only the assigned doctor can view details">
-                                  <Eye className="w-4 h-4" />
-                                </Button>
-                              )}
+                              <DropdownMenu>
+                                <DropdownMenuTrigger asChild>
+                                  <Button variant="ghost" size="icon" className="h-8 w-8">
+                                    <MoreHorizontal className="w-4 h-4" />
+                                  </Button>
+                                </DropdownMenuTrigger>
+                                <DropdownMenuContent align="end">
+                                  {isMyPatient ? (
+                                    <DropdownMenuItem onClick={() => setSelectedClient({ id: client.client_id, name: client.profiles?.full_name || "Unknown" })}>
+                                      <Eye className="w-4 h-4 mr-2" /> View Details
+                                    </DropdownMenuItem>
+                                  ) : (
+                                    <DropdownMenuItem disabled>
+                                      <Eye className="w-4 h-4 mr-2" /> View Details (not assigned)
+                                    </DropdownMenuItem>
+                                  )}
+                                  {isMyPatient && (
+                                    <>
+                                      <DropdownMenuSeparator />
+                                      <DropdownMenuItem
+                                        className="text-destructive focus:text-destructive"
+                                        onClick={() => setConfirmDelete({ type: "patient", id: client.client_id, name: client.profiles?.full_name || "Unknown" })}
+                                      >
+                                        <UserMinus className="w-4 h-4 mr-2" /> Remove Patient
+                                      </DropdownMenuItem>
+                                    </>
+                                  )}
+                                </DropdownMenuContent>
+                              </DropdownMenu>
                             </div>
                           </div>
                         );

@@ -44,7 +44,7 @@ const Dashboard = () => {
 
                     <div className="lg:col-span-4 space-y-4">
                       <SmartReminders parsedData={parsed} />
-                      <WeeklyOverview />
+                      <WeeklyOverview parsedData={parsed} />
                       <AIChatPanel parsedData={parsed} />
                     </div>
                   </div>

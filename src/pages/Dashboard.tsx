@@ -89,11 +89,15 @@ const Dashboard = () => {
                 </div>
               )}
 
-              {(activeTab === "reports" || activeTab === "settings") && (
+              {activeTab === "reports" && (
+                <div className="max-w-3xl mx-auto">
+                  <ClientReports />
+                </div>
+              )}
+
+              {activeTab === "settings" && (
                 <div className="bg-card rounded-xl surface-glow p-8 sm:p-16 text-center">
-                  <p className="text-sm text-muted-foreground">
-                    {activeTab === "reports" ? "Reports" : "Settings"} coming soon
-                  </p>
+                  <p className="text-sm text-muted-foreground">Settings coming soon</p>
                 </div>
               )}
             </>

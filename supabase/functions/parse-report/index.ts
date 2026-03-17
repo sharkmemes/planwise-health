@@ -197,7 +197,7 @@ Rules:
 - Meal types should be: breakfast, morning_snack, lunch, afternoon_snack, dinner, evening_snack
 - Times should be in "H:MM AM/PM" format`;
 
-    const aiResponse = await fetch("https://ai.lovable.dev/chat/completions", {
+    const aiResponse = await fetch("https://ai.gateway.lovable.dev/v1/chat/completions", {
       method: "POST",
       headers: {
         "Content-Type": "application/json",

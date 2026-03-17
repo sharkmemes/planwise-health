@@ -39,7 +39,7 @@ Rules:
 - Keep answers concise (2-4 sentences) unless detail is requested
 - End with a brief encouraging note when appropriate`;
 
-    const aiResponse = await fetch("https://ai.lovable.dev/chat/completions", {
+    const aiResponse = await fetch("https://ai.gateway.lovable.dev/v1/chat/completions", {
       method: "POST",
       headers: {
         "Content-Type": "application/json",

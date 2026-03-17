@@ -159,7 +159,7 @@ const AdminDashboard = () => {
 
   // Add role mutation
   const addRoleMutation = useMutation({
-    mutationFn: async ({ userId, role }: { userId: string; role: string }) => {
+    mutationFn: async ({ userId, role }: { userId: string; role: "admin" | "client" | "nutritionist" }) => {
       const { error } = await supabase.from("user_roles").insert({ user_id: userId, role });
       if (error) throw error;
     },

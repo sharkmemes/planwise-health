@@ -365,6 +365,7 @@ const NutritionistDashboard = () => {
               </p>
             </div>
             <div className="flex items-center gap-3">
+              <NotificationBell />
               <div className="w-10 h-10 rounded-full bg-primary/10 flex items-center justify-center text-sm font-medium text-primary">
                 {initials}
               </div>

@@ -144,8 +144,13 @@ const NutritionistDashboard = () => {
 
     const { data: urlData } = supabase.storage.from("reports").getPublicUrl(filePath);
 
-    // Create report record (use first client or placeholder)
-    const targetClientId = clientId || clients?.[0]?.client_id || user.id;
+    // Create report record - must have a patient selected
+    const targetClientId = clientId || uploadClientId;
+    if (!targetClientId) {
+      toast({ title: "No patient selected", description: "Please select a patient before uploading.", variant: "destructive" });
+      setUploading(false);
+      return;
+    }
     const { error: insertError } = await supabase.from("patient_reports").insert({
       nutritionist_id: user.id,
       client_id: targetClientId,

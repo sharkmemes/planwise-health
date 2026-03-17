@@ -145,7 +145,7 @@ const NutritionistDashboard = () => {
         .select("user_id, full_name, avatar_url, phone")
         .in("user_id", allUserIds);
 
-      return combined.map((r: any) => ({
+      return filteredCombined.map((r: any) => ({
         ...r,
         profiles: profiles?.find((p: any) => p.user_id === r.client_id) || null,
         doctor_profile: profiles?.find((p: any) => p.user_id === r.nutritionist_id) || null,

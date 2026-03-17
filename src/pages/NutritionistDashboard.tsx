@@ -37,12 +37,25 @@ const NutritionistDashboard = () => {
   const { data: clients, isLoading: clientsLoading } = useQuery({
     queryKey: ["nutritionist-clients", user?.id],
     queryFn: async () => {
-      const { data, error } = await supabase
+      const { data: rels, error } = await supabase
         .from("nutritionist_clients")
-        .select("*, profiles!nutritionist_clients_client_id_fkey(full_name, avatar_url, phone)")
+        .select("*")
         .eq("nutritionist_id", user!.id);
       if (error) throw error;
-      return data;
+      if (!rels?.length) return [];
+
+      // Fetch profiles for all client_ids
+      const clientIds = rels.map((r: any) => r.client_id);
+      const { data: profiles } = await supabase
+        .from("profiles")
+        .select("user_id, full_name, avatar_url, phone")
+        .in("user_id", clientIds);
+
+      // Merge profiles onto clients
+      return rels.map((r: any) => ({
+        ...r,
+        profiles: profiles?.find((p: any) => p.user_id === r.client_id) || null,
+      }));
     },
     enabled: !!user,
   });

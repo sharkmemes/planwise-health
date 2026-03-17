@@ -74,26 +74,24 @@ const Auth = () => {
     }
   };
 
-  const PasswordInput = ({ id, value, onChange }: { id: string; value: string; onChange: (e: React.ChangeEvent<HTMLInputElement>) => void }) => (
-    <div className="relative">
-      <Input
-        id={id}
-        type={showPassword ? "text" : "password"}
-        placeholder="••••••••"
-        value={value}
-        onChange={onChange}
-        required
-        className="pr-10"
-      />
-      <button
-        type="button"
-        onClick={() => setShowPassword(!showPassword)}
-        className="absolute right-3 top-1/2 -translate-y-1/2 text-muted-foreground hover:text-foreground transition-colors"
-        tabIndex={-1}
-      >
-        {showPassword ? <EyeOff className="w-4 h-4" /> : <Eye className="w-4 h-4" />}
-      </button>
-    </div>
+  const togglePassword = () => setShowPassword(!showPassword);
+
+  const passwordInputProps = {
+    type: showPassword ? "text" as const : "password" as const,
+    placeholder: "••••••••",
+    required: true,
+    className: "pr-10",
+  };
+
+  const PasswordToggle = (
+    <button
+      type="button"
+      onClick={togglePassword}
+      className="absolute right-3 top-1/2 -translate-y-1/2 text-muted-foreground hover:text-foreground transition-colors"
+      tabIndex={-1}
+    >
+      {showPassword ? <EyeOff className="w-4 h-4" /> : <Eye className="w-4 h-4" />}
+    </button>
   );
 
   return (
@@ -144,7 +142,10 @@ const Auth = () => {
                     </div>
                     <div className="space-y-2">
                       <Label htmlFor="signin-password">Password</Label>
-                      <PasswordInput id="signin-password" value={password} onChange={(e) => setPassword(e.target.value)} />
+                      <div className="relative">
+                        <Input id="signin-password" {...passwordInputProps} value={password} onChange={(e) => setPassword(e.target.value)} />
+                        {PasswordToggle}
+                      </div>
                     </div>
                     <div className="flex justify-end">
                       <button
@@ -173,7 +174,10 @@ const Auth = () => {
                     </div>
                     <div className="space-y-2">
                       <Label htmlFor="signup-password">Password</Label>
-                      <PasswordInput id="signup-password" value={password} onChange={(e) => setPassword(e.target.value)} />
+                      <div className="relative">
+                        <Input id="signup-password" {...passwordInputProps} value={password} onChange={(e) => setPassword(e.target.value)} />
+                        {PasswordToggle}
+                      </div>
                     </div>
                     <Button type="submit" className="w-full" disabled={loading}>
                       {loading ? <Loader2 className="w-4 h-4 animate-spin" /> : "Create Account"}

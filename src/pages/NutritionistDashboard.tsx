@@ -264,7 +264,7 @@ const NutritionistDashboard = () => {
                     <div className="flex items-center justify-between">
                       <div>
                         <p className="text-sm text-muted-foreground">Avg. Adherence</p>
-                        <p className="text-2xl font-semibold font-mono-data">78%</p>
+                        <p className="text-2xl font-semibold font-mono-data">{analytics.adherence}%</p>
                       </div>
                       <TrendingUp className="w-8 h-8 text-primary/30" />
                     </div>

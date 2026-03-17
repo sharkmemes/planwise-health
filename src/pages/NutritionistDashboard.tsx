@@ -40,6 +40,50 @@ const NutritionistDashboard = () => {
   const [searchQuery, setSearchQuery] = useState("");
   const [selectedClient, setSelectedClient] = useState<{ id: string; name: string } | null>(null);
   const [uploadClientId, setUploadClientId] = useState<string>("");
+  const [confirmDelete, setConfirmDelete] = useState<{ type: "patient" | "report"; id: string; name: string } | null>(null);
+  const queryClient = useQueryClient();
+
+  // Delete report mutation
+  const deleteReportMutation = useMutation({
+    mutationFn: async (reportId: string) => {
+      const { error } = await supabase.from("patient_reports").delete().eq("id", reportId);
+      if (error) throw error;
+    },
+    onSuccess: () => {
+      queryClient.invalidateQueries({ queryKey: ["patient-reports"] });
+      queryClient.invalidateQueries({ queryKey: ["all-assignments"] });
+      toast({ title: "Report deleted", description: "The report has been removed." });
+    },
+    onError: (err: any) => toast({ title: "Error", description: err.message, variant: "destructive" }),
+  });
+
+  // Toggle report status mutation
+  const toggleReportStatusMutation = useMutation({
+    mutationFn: async ({ reportId, newStatus }: { reportId: string; newStatus: string }) => {
+      const { error } = await supabase.from("patient_reports").update({ status: newStatus }).eq("id", reportId);
+      if (error) throw error;
+    },
+    onSuccess: () => {
+      queryClient.invalidateQueries({ queryKey: ["patient-reports"] });
+      toast({ title: "Status updated" });
+    },
+    onError: (err: any) => toast({ title: "Error", description: err.message, variant: "destructive" }),
+  });
+
+  // Remove patient assignment mutation
+  const removePatientMutation = useMutation({
+    mutationFn: async (clientId: string) => {
+      // Remove assignment
+      const { error } = await supabase.from("nutritionist_clients").delete()
+        .eq("client_id", clientId).eq("nutritionist_id", user!.id);
+      if (error) throw error;
+    },
+    onSuccess: () => {
+      queryClient.invalidateQueries({ queryKey: ["all-assignments"] });
+      toast({ title: "Patient removed", description: "Patient assignment removed." });
+    },
+    onError: (err: any) => toast({ title: "Error", description: err.message, variant: "destructive" }),
+  });
 
   // Fetch patients from assignments AND reports (so doctors see patients even without admin assignment)
   const { data: allAssignments, isLoading: clientsLoading } = useQuery({

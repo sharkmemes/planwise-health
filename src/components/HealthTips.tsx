@@ -1,18 +1,24 @@
 import { motion } from "framer-motion";
 import { Lightbulb, X } from "lucide-react";
-import { useState } from "react";
+import { useState, useMemo } from "react";
 
-const tips = [
-  "Drink warm water first thing in the morning — avoid cold water",
+const defaultTips = [
+  "Drink warm water first thing in the morning",
   "Do not skip meals, even if not hungry",
   "Limit processed and packaged foods",
-  "Eat supper before 8:00 PM",
-  "Walk for 15 minutes after lunch",
-  "Avoid sugary beverages and fruit juices",
 ];
 
-const HealthTips = () => {
+interface HealthTipsProps {
+  recommendations?: string[];
+}
+
+const HealthTips = ({ recommendations }: HealthTipsProps) => {
   const [visible, setVisible] = useState(true);
+
+  const tips = useMemo(() => {
+    return recommendations?.length ? recommendations : defaultTips;
+  }, [recommendations]);
+
   const [currentTip] = useState(() => Math.floor(Math.random() * tips.length));
 
   if (!visible) return null;
@@ -27,9 +33,9 @@ const HealthTips = () => {
       <Lightbulb className="w-4 h-4 text-accent mt-0.5 flex-shrink-0" />
       <div className="flex-1">
         <span className="text-xs font-medium text-accent uppercase tracking-wider">
-          Daily Tip
+          {recommendations?.length ? "From Your Report" : "Daily Tip"}
         </span>
-        <p className="text-sm text-foreground mt-1">{tips[currentTip]}</p>
+        <p className="text-sm text-foreground mt-1">{tips[currentTip % tips.length]}</p>
       </div>
       <button
         onClick={() => setVisible(false)}

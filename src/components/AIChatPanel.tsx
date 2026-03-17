@@ -2,6 +2,8 @@ import { useState, useRef, useEffect } from "react";
 import { motion } from "framer-motion";
 import { Send, Bot, User, FileText } from "lucide-react";
 import { cn } from "@/lib/utils";
+import { supabase } from "@/integrations/supabase/client";
+import type { ParsedReport } from "@/hooks/useClientReport";
 
 interface Message {
   id: string;
@@ -10,30 +12,18 @@ interface Message {
   source?: string;
 }
 
-const initialMessages: Message[] = [
-  {
-    id: "1",
-    role: "assistant",
-    content:
-      "Good morning! Based on your plan, you've completed breakfast nicely. Your mid-morning snack is coming up at 11:00 AM — 1 apple and 10 almonds. Remember to drink a glass of water before your snack.",
-  },
-];
+interface AIChatPanelProps {
+  parsedData?: ParsedReport | null;
+}
 
-const mockResponses: Record<string, { content: string; source?: string }> = {
-  "what should i eat tonight": {
-    content:
-      "For supper tonight (7:00 PM), your plan recommends:\n\n• Grilled fish fillet (150g)\n• Sweet potato (medium)\n• Sautéed spinach with garlic\n\nThis provides 35g protein, 32g carbs, and 10g fat — totaling 358 kcal. Make sure to have it before 8 PM as recommended.",
-    source: "Week 1 Meal Plan — Supper Schedule",
-  },
-  "why am i avoiding milk": {
-    content:
-      "Based on your nutritionist's assessment, you have a noted lactose intolerance. Your report indicates digestive discomfort with dairy products. Greek yogurt (low-fat) is included as it's generally better tolerated due to lower lactose content from fermentation.",
-    source: "Assessment — Food Intolerances Section",
-  },
-};
+const AIChatPanel = ({ parsedData }: AIChatPanelProps) => {
+  const greeting = parsedData
+    ? "Hello! I have your nutrition plan loaded. Ask me anything about your meals, targets, or recommendations."
+    : "Hello! Once your nutritionist uploads your plan, I'll be able to answer questions about it.";
 
-const AIChatPanel = () => {
-  const [messages, setMessages] = useState<Message[]>(initialMessages);
+  const [messages, setMessages] = useState<Message[]>([
+    { id: "1", role: "assistant", content: greeting },
+  ]);
   const [input, setInput] = useState("");
   const [isTyping, setIsTyping] = useState(false);
   const scrollRef = useRef<HTMLDivElement>(null);
@@ -44,8 +34,8 @@ const AIChatPanel = () => {
     }
   }, [messages]);
 
-  const handleSend = () => {
-    if (!input.trim()) return;
+  const handleSend = async () => {
+    if (!input.trim() || isTyping) return;
 
     const userMsg: Message = {
       id: Date.now().toString(),
@@ -53,28 +43,35 @@ const AIChatPanel = () => {
       content: input.trim(),
     };
     setMessages((prev) => [...prev, userMsg]);
+    const question = input.trim();
     setInput("");
     setIsTyping(true);
 
-    setTimeout(() => {
-      const key = input.trim().toLowerCase();
-      const match = Object.entries(mockResponses).find(([k]) => key.includes(k));
+    try {
+      const { data, error } = await supabase.functions.invoke("ai-chat", {
+        body: { question, parsed_data: parsedData },
+      });
+
       const response: Message = {
         id: (Date.now() + 1).toString(),
         role: "assistant",
-        content: match
-          ? match[1].content
-          : "Based on your nutritional plan, I'd recommend staying within your prescribed meal schedule. Your next meal is coming up — would you like me to share the details?",
-        source: match ? match[1].source : undefined,
+        content: error
+          ? "Sorry, I couldn't process that. Please try again."
+          : data?.answer || "I'm not sure about that. Try asking about your meals, calories, or recommendations.",
+        source: data?.source,
       };
       setMessages((prev) => [...prev, response]);
-      setIsTyping(false);
-    }, 1200);
+    } catch {
+      setMessages((prev) => [
+        ...prev,
+        { id: (Date.now() + 1).toString(), role: "assistant", content: "Something went wrong. Please try again." },
+      ]);
+    }
+    setIsTyping(false);
   };
 
   return (
     <div className="bg-card rounded-xl surface-glow flex flex-col h-[600px] lg:h-full">
-      {/* Header */}
       <div className="px-4 py-3 border-b border-border flex items-center gap-2">
         <div className="w-6 h-6 rounded-full bg-primary/10 flex items-center justify-center">
           <Bot className="w-3.5 h-3.5 text-primary" />
@@ -86,7 +83,6 @@ const AIChatPanel = () => {
         </span>
       </div>
 
-      {/* Messages */}
       <div ref={scrollRef} className="flex-1 overflow-y-auto p-4 space-y-3 scrollbar-thin">
         {messages.map((msg) => (
           <motion.div
@@ -94,10 +90,7 @@ const AIChatPanel = () => {
             initial={{ opacity: 0, y: 8 }}
             animate={{ opacity: 1, y: 0 }}
             transition={{ duration: 0.2 }}
-            className={cn(
-              "flex gap-2",
-              msg.role === "user" ? "justify-end" : "justify-start"
-            )}
+            className={cn("flex gap-2", msg.role === "user" ? "justify-end" : "justify-start")}
           >
             {msg.role === "assistant" && (
               <div className="w-6 h-6 rounded-full bg-primary/10 flex items-center justify-center flex-shrink-0 mt-0.5">
@@ -108,9 +101,7 @@ const AIChatPanel = () => {
               <div
                 className={cn(
                   "rounded-xl px-3.5 py-2.5 text-sm leading-relaxed",
-                  msg.role === "user"
-                    ? "bg-primary text-primary-foreground"
-                    : "bg-card surface-elevated"
+                  msg.role === "user" ? "bg-primary text-primary-foreground" : "bg-card surface-elevated"
                 )}
               >
                 <p className="whitespace-pre-line">{msg.content}</p>
@@ -118,9 +109,7 @@ const AIChatPanel = () => {
               {msg.source && (
                 <div className="flex items-center gap-1 mt-1.5 px-1">
                   <FileText className="w-3 h-3 text-muted-foreground" />
-                  <span className="text-xs text-muted-foreground">
-                    Source: {msg.source}
-                  </span>
+                  <span className="text-xs text-muted-foreground">Source: {msg.source}</span>
                 </div>
               )}
             </div>
@@ -132,11 +121,7 @@ const AIChatPanel = () => {
           </motion.div>
         ))}
         {isTyping && (
-          <motion.div
-            initial={{ opacity: 0 }}
-            animate={{ opacity: 1 }}
-            className="flex gap-2 items-start"
-          >
+          <motion.div initial={{ opacity: 0 }} animate={{ opacity: 1 }} className="flex gap-2 items-start">
             <div className="w-6 h-6 rounded-full bg-primary/10 flex items-center justify-center flex-shrink-0">
               <Bot className="w-3 h-3 text-primary" />
             </div>
@@ -156,19 +141,19 @@ const AIChatPanel = () => {
         )}
       </div>
 
-      {/* Input */}
       <div className="p-3 border-t border-border">
         <div className="flex gap-2">
           <input
             value={input}
             onChange={(e) => setInput(e.target.value)}
             onKeyDown={(e) => e.key === "Enter" && handleSend()}
-            placeholder="Ask about your plan..."
-            className="flex-1 bg-secondary rounded-lg px-3.5 py-2.5 text-sm text-foreground placeholder:text-muted-foreground outline-none focus:ring-1 focus:ring-primary/30 transition-shadow"
+            placeholder={parsedData ? "Ask about your plan..." : "Waiting for your plan..."}
+            disabled={!parsedData}
+            className="flex-1 bg-secondary rounded-lg px-3.5 py-2.5 text-sm text-foreground placeholder:text-muted-foreground outline-none focus:ring-1 focus:ring-primary/30 transition-shadow disabled:opacity-50"
           />
           <button
             onClick={handleSend}
-            disabled={!input.trim()}
+            disabled={!input.trim() || isTyping || !parsedData}
             className="bg-primary text-primary-foreground rounded-lg px-3 py-2.5 hover:opacity-90 transition-opacity disabled:opacity-40"
           >
             <Send className="w-4 h-4" />

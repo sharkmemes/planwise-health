@@ -6,9 +6,12 @@ import MealTimeline from "@/components/MealTimeline";
 import AIChatPanel from "@/components/AIChatPanel";
 import HealthTips from "@/components/HealthTips";
 import WeeklyOverview from "@/components/WeeklyOverview";
+import { useClientReport } from "@/hooks/useClientReport";
+import { Loader2 } from "lucide-react";
 
 const Dashboard = () => {
   const [activeTab, setActiveTab] = useState("dashboard");
+  const { parsed, todayPlan, isLoading, hasReport } = useClientReport();
 
   return (
     <div className="flex min-h-screen bg-background">
@@ -17,24 +20,31 @@ const Dashboard = () => {
       <main className="flex-1 min-w-0">
         <div className="max-w-7xl mx-auto px-4 lg:px-6 py-6">
           <DashboardHeader />
-          <StatusBar />
 
-          <div className="mt-6">
-            <HealthTips />
-          </div>
-
-          <div className="mt-6 grid grid-cols-1 lg:grid-cols-12 gap-6">
-            {/* Timeline */}
-            <div className="lg:col-span-8">
-              <MealTimeline />
+          {isLoading ? (
+            <div className="flex justify-center py-16">
+              <Loader2 className="w-6 h-6 animate-spin text-muted-foreground" />
             </div>
+          ) : (
+            <>
+              <StatusBar parsedData={parsed} />
 
-            {/* Right column */}
-            <div className="lg:col-span-4 space-y-4">
-              <WeeklyOverview />
-              <AIChatPanel />
-            </div>
-          </div>
+              <div className="mt-6">
+                <HealthTips recommendations={parsed?.recommendations} />
+              </div>
+
+              <div className="mt-6 grid grid-cols-1 lg:grid-cols-12 gap-6">
+                <div className="lg:col-span-8">
+                  <MealTimeline todayPlan={todayPlan} />
+                </div>
+
+                <div className="lg:col-span-4 space-y-4">
+                  <WeeklyOverview />
+                  <AIChatPanel parsedData={parsed} />
+                </div>
+              </div>
+            </>
+          )}
         </div>
       </main>
     </div>

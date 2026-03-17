@@ -1,46 +1,60 @@
 import { motion } from "framer-motion";
 import { Flame, Droplets, Dumbbell, TrendingDown } from "lucide-react";
+import type { ParsedReport } from "@/hooks/useClientReport";
 
-const stats = [
-  {
-    label: "Calories",
-    current: 1240,
-    target: 1800,
-    unit: "kcal",
-    icon: Flame,
-    color: "bg-primary",
-  },
-  {
-    label: "Water",
-    current: 5,
-    target: 8,
-    unit: "glasses",
-    icon: Droplets,
-    color: "bg-info",
-  },
-  {
-    label: "Exercise",
-    current: 25,
-    target: 45,
-    unit: "min",
-    icon: Dumbbell,
-    color: "bg-accent",
-  },
-  {
-    label: "Weight",
-    current: 91.2,
-    target: 90,
-    unit: "kg",
-    icon: TrendingDown,
-    color: "bg-success",
-  },
-];
+interface StatusBarProps {
+  parsedData?: ParsedReport | null;
+}
 
-const StatusBar = () => {
+const StatusBar = ({ parsedData }: StatusBarProps) => {
+  const calorieTarget = parsedData?.calorie_target || 1800;
+  const waterTarget = parsedData?.water_intake_liters
+    ? Math.round(parsedData.water_intake_liters * 4) // ~4 glasses per liter
+    : 8;
+  const weightTarget = parsedData?.patient_details?.weight_kg
+    ? parsedData.patient_details.weight_kg - 1
+    : 90;
+  const currentWeight = parsedData?.patient_details?.weight_kg || 91.2;
+
+  const stats = [
+    {
+      label: "Calories",
+      current: 0,
+      target: calorieTarget,
+      unit: "kcal",
+      icon: Flame,
+      color: "bg-primary",
+    },
+    {
+      label: "Water",
+      current: 0,
+      target: waterTarget,
+      unit: "glasses",
+      icon: Droplets,
+      color: "bg-info",
+    },
+    {
+      label: "Exercise",
+      current: 0,
+      target: 45,
+      unit: "min",
+      icon: Dumbbell,
+      color: "bg-accent",
+    },
+    {
+      label: "Weight",
+      current: currentWeight,
+      target: weightTarget,
+      unit: "kg",
+      icon: TrendingDown,
+      color: "bg-success",
+    },
+  ];
+
   return (
     <div className="grid grid-cols-2 lg:grid-cols-4 gap-3">
       {stats.map((stat, i) => {
-        const pct = Math.min((stat.current / stat.target) * 100, 100);
+        const pct = stat.target > 0 ? Math.min((stat.current / stat.target) * 100, 100) : 0;
         return (
           <motion.div
             key={stat.label}

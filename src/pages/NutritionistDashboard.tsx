@@ -585,9 +585,34 @@ const NutritionistDashboard = () => {
                                 >
                                   {report.status}
                                 </Badge>
-                                <Button variant="ghost" size="icon" className="h-8 w-8">
-                                  <MoreHorizontal className="w-4 h-4" />
-                                </Button>
+                                <DropdownMenu>
+                                  <DropdownMenuTrigger asChild>
+                                    <Button variant="ghost" size="icon" className="h-8 w-8">
+                                      <MoreHorizontal className="w-4 h-4" />
+                                    </Button>
+                                  </DropdownMenuTrigger>
+                                  <DropdownMenuContent align="end">
+                                    <DropdownMenuItem
+                                      onClick={() => toggleReportStatusMutation.mutate({
+                                        reportId: report.id,
+                                        newStatus: report.status === "active" ? "inactive" : "active",
+                                      })}
+                                    >
+                                      {report.status === "active" ? (
+                                        <><XCircle className="w-4 h-4 mr-2" /> Set Inactive</>
+                                      ) : (
+                                        <><CheckCircle className="w-4 h-4 mr-2" /> Set Active</>
+                                      )}
+                                    </DropdownMenuItem>
+                                    <DropdownMenuSeparator />
+                                    <DropdownMenuItem
+                                      className="text-destructive focus:text-destructive"
+                                      onClick={() => setConfirmDelete({ type: "report", id: report.id, name: report.file_name })}
+                                    >
+                                      <Trash2 className="w-4 h-4 mr-2" /> Delete Report
+                                    </DropdownMenuItem>
+                                  </DropdownMenuContent>
+                                </DropdownMenu>
                               </div>
                             </div>
                             {parsed && (

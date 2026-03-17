@@ -201,7 +201,7 @@ const AdminDashboard = () => {
     const { type, id, extra } = confirmAction;
     if (type === "delete-assignment") removeMutation.mutate(id);
     if (type === "delete-report") deleteReportMutation.mutate(id);
-    if (type === "remove-role") removeRoleMutation.mutate({ userId: id, role: extra });
+    if (type === "remove-role") removeRoleMutation.mutate({ userId: id, role: extra as "admin" | "client" | "nutritionist" });
     setConfirmAction(null);
   };
 

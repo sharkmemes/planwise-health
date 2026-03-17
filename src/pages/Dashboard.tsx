@@ -13,7 +13,7 @@ import { Loader2 } from "lucide-react";
 
 const Dashboard = () => {
   const [activeTab, setActiveTab] = useState("dashboard");
-  const { parsed, todayPlan, isLoading } = useClientReport();
+  const { report, parsed, todayPlan, isLoading } = useClientReport();
 
   return (
     <div className="flex min-h-screen bg-background">
@@ -21,7 +21,7 @@ const Dashboard = () => {
 
       <main className="flex-1 min-w-0 pb-20 md:pb-0">
         <div className="max-w-7xl mx-auto px-3 sm:px-4 lg:px-6 py-4 sm:py-6">
-          <DashboardHeader />
+          <DashboardHeader parsedData={parsed} reportCreatedAt={report?.created_at} />
 
           {isLoading ? (
             <div className="flex justify-center py-16">
@@ -44,7 +44,7 @@ const Dashboard = () => {
 
                     <div className="lg:col-span-4 space-y-4">
                       <SmartReminders parsedData={parsed} />
-                      <WeeklyOverview />
+                      <WeeklyOverview parsedData={parsed} />
                       <AIChatPanel parsedData={parsed} />
                     </div>
                   </div>

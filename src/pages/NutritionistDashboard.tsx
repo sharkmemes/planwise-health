@@ -727,6 +727,38 @@ const NutritionistDashboard = () => {
           )}
         </div>
       </main>
+
+      {/* Confirm Delete Dialog */}
+      <AlertDialog open={!!confirmDelete} onOpenChange={() => setConfirmDelete(null)}>
+        <AlertDialogContent>
+          <AlertDialogHeader>
+            <AlertDialogTitle>
+              {confirmDelete?.type === "patient" ? "Remove Patient" : "Delete Report"}
+            </AlertDialogTitle>
+            <AlertDialogDescription>
+              {confirmDelete?.type === "patient"
+                ? `Are you sure you want to remove "${confirmDelete?.name}" from your patient list? This only removes the assignment.`
+                : `Are you sure you want to delete "${confirmDelete?.name}"? This action cannot be undone.`}
+            </AlertDialogDescription>
+          </AlertDialogHeader>
+          <AlertDialogFooter>
+            <AlertDialogCancel>Cancel</AlertDialogCancel>
+            <AlertDialogAction
+              className="bg-destructive text-destructive-foreground hover:bg-destructive/90"
+              onClick={() => {
+                if (confirmDelete?.type === "patient") {
+                  removePatientMutation.mutate(confirmDelete.id);
+                } else if (confirmDelete?.type === "report") {
+                  deleteReportMutation.mutate(confirmDelete.id);
+                }
+                setConfirmDelete(null);
+              }}
+            >
+              {confirmDelete?.type === "patient" ? "Remove" : "Delete"}
+            </AlertDialogAction>
+          </AlertDialogFooter>
+        </AlertDialogContent>
+      </AlertDialog>
     </div>
   );
 };

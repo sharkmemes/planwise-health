@@ -142,7 +142,10 @@ const Auth = () => {
                     </div>
                     <div className="space-y-2">
                       <Label htmlFor="signin-password">Password</Label>
-                      <PasswordInput id="signin-password" value={password} onChange={(e) => setPassword(e.target.value)} />
+                      <div className="relative">
+                        <Input id="signin-password" {...passwordInputProps} value={password} onChange={(e) => setPassword(e.target.value)} />
+                        {PasswordToggle}
+                      </div>
                     </div>
                     <div className="flex justify-end">
                       <button

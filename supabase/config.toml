@@ -8,3 +8,6 @@ verify_jwt = false
 
 [functions.suggest-replies]
 verify_jwt = false
+
+[functions.appointment-notify]
+verify_jwt = false

@@ -192,7 +192,18 @@ const NutritionistDashboard = () => {
     ? profile.full_name.split(" ").map((n) => n[0]).join("").toUpperCase().slice(0, 2)
     : "DR";
 
-  const filteredClients = clients?.filter((c: any) =>
+  // Deduplicate patients (a patient may have multiple doctor assignments)
+  const uniquePatients = clients?.reduce((acc: any[], c: any) => {
+    const existing = acc.find((a: any) => a.client_id === c.client_id);
+    if (!existing) {
+      acc.push({ ...c, doctors: [c.doctor_profile] });
+    } else {
+      existing.doctors.push(c.doctor_profile);
+    }
+    return acc;
+  }, []) || [];
+
+  const filteredClients = uniquePatients.filter((c: any) =>
     c.profiles?.full_name?.toLowerCase().includes(searchQuery.toLowerCase())
   );
 

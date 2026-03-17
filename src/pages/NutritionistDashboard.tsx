@@ -125,8 +125,20 @@ const NutritionistDashboard = () => {
       if (!combined.length) return [];
 
       const clientIds = [...new Set(combined.map((r: any) => r.client_id))];
-      const doctorIds = [...new Set(combined.map((r: any) => r.nutritionist_id))];
-      const allUserIds = [...new Set([...clientIds, ...doctorIds])];
+
+      // Filter to only users with the 'client' role
+      const { data: clientRoles } = await supabase
+        .from("user_roles")
+        .select("user_id")
+        .eq("role", "client")
+        .in("user_id", clientIds);
+      const validClientIds = new Set((clientRoles || []).map((r: any) => r.user_id));
+      const filteredCombined = combined.filter((r: any) => validClientIds.has(r.client_id));
+      if (!filteredCombined.length) return [];
+
+      const finalClientIds = [...new Set(filteredCombined.map((r: any) => r.client_id))];
+      const doctorIds = [...new Set(filteredCombined.map((r: any) => r.nutritionist_id))];
+      const allUserIds = [...new Set([...finalClientIds, ...doctorIds])];
 
       const { data: profiles } = await supabase
         .from("profiles")

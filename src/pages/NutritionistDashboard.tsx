@@ -31,6 +31,7 @@ const NutritionistDashboard = () => {
   const [collapsed, setCollapsed] = useState(false);
   const [uploading, setUploading] = useState(false);
   const [searchQuery, setSearchQuery] = useState("");
+  const [selectedClient, setSelectedClient] = useState<{ id: string; name: string } | null>(null);
 
   // Fetch clients
   const { data: clients, isLoading: clientsLoading } = useQuery({
